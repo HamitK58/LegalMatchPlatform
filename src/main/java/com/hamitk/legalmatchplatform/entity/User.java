@@ -6,9 +6,14 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.core.userdetails.UserDetails;
 
 import java.time.LocalDateTime;
+import java.util.Collection;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 
 @Entity
@@ -17,7 +22,7 @@ import java.util.Set;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-public class User {
+public class User implements UserDetails {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -39,11 +44,9 @@ public class User {
     @Column(nullable = false)
     private UserRole role;
 
-    // Sadece Avukatlar için Liyakat Puanı ve Baro Sicil No (Client'larda null kalabilir)
     private Double meritScore = 0.0;
     private String barRegistrationNumber;
 
-    // Uzmanlık alanları (Sadece Avukatlar için) - ManyToMany İlişki
     @ManyToMany(fetch = FetchType.LAZY)
     @JoinTable(
             name = "lawyer_expertises",
@@ -58,5 +61,41 @@ public class User {
     @PrePersist
     protected void onCreate() {
         this.createdAt = LocalDateTime.now();
+    }
+
+    // ==========================================
+    // SPRING SECURITY USERDETAILS METOTLARI
+    // ==========================================
+
+    @Override
+    public Collection<? extends GrantedAuthority> getAuthorities() {
+        // Kullanıcının rolünü Spring Security'nin anladığı formata çeviriyoruz.
+        return List.of(new SimpleGrantedAuthority(role.name()));
+    }
+
+    @Override
+    public String getUsername() {
+        // Spring Security "username" sorduğunda biz "email" veriyoruz.
+        return email;
+    }
+
+    @Override
+    public boolean isAccountNonExpired() {
+        return true; // Hesap süresi dolmadı
+    }
+
+    @Override
+    public boolean isAccountNonLocked() {
+        return true; // Hesap kilitli değil
+    }
+
+    @Override
+    public boolean isCredentialsNonExpired() {
+        return true; // Şifre süresi dolmadı
+    }
+
+    @Override
+    public boolean isEnabled() {
+        return true; // Hesap aktif
     }
 }
