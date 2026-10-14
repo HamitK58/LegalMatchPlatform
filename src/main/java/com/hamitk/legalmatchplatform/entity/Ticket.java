@@ -21,30 +21,31 @@ public class Ticket {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(nullable = false, length = 1000)
-    private String description; // Vatandaşın sorunu anlattığı metin
+    @Column(nullable = false)
+    private String title;
 
-    @Column(length = 200)
-    private String aiSummary; // AI'ın çıkardığı tek cümlelik özet
+    @Column(nullable = false, columnDefinition = "TEXT")
+    private String description;
+
+    @Column(columnDefinition = "TEXT")
+    private String aiSummary;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
+    @Builder.Default
     private TicketStatus status = TicketStatus.OPEN;
 
-    // Sorunu oluşturan vatandaş (Client)
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "client_id", nullable = false)
     private User client;
 
-    // Eşleşen avukat (Lawyer) - Başlangıçta null olabilir
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "lawyer_id")
-    private User lawyer;
+    private User assignedLawyer;
 
-    // AI'ın atadığı ilgili hukuk dalı/kategori
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "expertise_area_id")
-    private ExpertiseArea category;
+    private ExpertiseArea expertiseArea;
 
     @Column(updatable = false)
     private LocalDateTime createdAt;

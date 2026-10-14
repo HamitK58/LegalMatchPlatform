@@ -1,6 +1,8 @@
 package com.hamitk.legalmatchplatform.entity;
 
 import jakarta.persistence.*;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
@@ -8,6 +10,8 @@ import lombok.NoArgsConstructor;
 @Table(name = "expertise_areas")
 @Data
 @NoArgsConstructor
+@AllArgsConstructor
+@Builder
 public class ExpertiseArea {
 
     @Id
@@ -15,5 +19,7 @@ public class ExpertiseArea {
     private Long id;
 
     @Column(nullable = false, unique = true)
-    private String name; // Örn: "Bilişim Hukuku", "Aile Hukuku"
+    private String name;
+
+    private String description;
 }
