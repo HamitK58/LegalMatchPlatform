@@ -20,5 +20,6 @@ public class TicketResponse {
     private String categoryName;
     private TicketStatus status;
     private String clientFullName;
+    private String assignedLawyerFullName;
     private LocalDateTime createdAt;
 }
