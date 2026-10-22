@@ -4,6 +4,7 @@ import com.hamitk.legalmatchplatform.dto.CreateTicketRequest;
 import com.hamitk.legalmatchplatform.dto.TicketResponse;
 import com.hamitk.legalmatchplatform.entity.User;
 import com.hamitk.legalmatchplatform.service.TicketService;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -21,8 +22,8 @@ public class TicketController {
 
     @PostMapping
     public ResponseEntity<TicketResponse> createTicket(
-            @RequestBody CreateTicketRequest request,
-            @AuthenticationPrincipal User currentUser // Token'dan gelen kullanıcıyı otomatik yakalar
+            @Valid @RequestBody CreateTicketRequest request, // @Valid eklendi
+            @AuthenticationPrincipal User currentUser
     ) {
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(ticketService.createTicket(request, currentUser));

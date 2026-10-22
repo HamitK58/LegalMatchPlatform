@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LegalMatch | Çalışma Alanı</title>
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- FontAwesome (İkonlar) -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        /* Ana Değişkenler ve Reset */
+        :root {
+            --lm-bg: #f4f5f7;
+            --lm-sidebar-bg: #ffffff;
+            --lm-primary: #5e5ce6; /* Görsel 1'deki morumsu renk */
+            --lm-primary-light: #ececfa;
+            --lm-text-main: #171717;
+            --lm-text-muted: #6b7280;
+            --lm-border: #e5e7eb;
+            --lm-radius-lg: 16px;
+            --lm-radius-md: 12px;
+            --lm-radius-sm: 8px;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--lm-bg);
+            color: var(--lm-text-main);
+            overflow-x: hidden;
+            display: flex;
+            height: 100vh;
+        }
+
+        /* --- SİDEBAR TASARIMI (Görsel 1 İlhamlı) --- */
+        #sidebar {
+            width: 250px;
+            background: var(--lm-sidebar-bg);
+            padding: 20px;
+            border-right: 1px solid var(--lm-border);
+            display: flex;
+            flex-direction: column;
+            margin: 15px; /* Sidebar'ı havada duran bir kart gibi yapmak için */
+            border-radius: var(--lm-radius-lg);
+            box-shadow: 0 4px 15px rgba(0,0,0,0.03);
+            height: calc(100vh - 30px);
+            z-index: 100;
+        }
+
+        .sidebar-brand {
+            display: flex;
+            align-items: center;
+            font-weight: 700;
+            font-size: 1.2rem;
+            color: var(--lm-primary);
+            margin-bottom: 30px;
+            padding-left: 10px;
+        }
+
+        .sidebar-brand i { margin-right: 10px; font-size: 1.4rem; }
+
+        .nav-section-title {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: var(--lm-text-muted);
+            font-weight: 600;
+            margin: 20px 0 10px 10px;
+        }
+
+        .sidebar-menu { list-style: none; padding: 0; margin: 0; }
+
+        .sidebar-menu li a {
+            display: flex;
+            align-items: center;
+            padding: 10px 15px;
+            color: var(--lm-text-muted);
+            text-decoration: none;
+            border-radius: var(--lm-radius-md);
+            font-weight: 500;
+            transition: all 0.2s ease;
+            margin-bottom: 5px;
+        }
+
+        .sidebar-menu li a:hover, .sidebar-menu li a.active {
+            background-color: var(--lm-primary-light);
+            color: var(--lm-primary);
+        }
+
+        .sidebar-menu li a i { width: 24px; font-size: 1.1rem; }
+
+        .sidebar-footer {
+            margin-top: auto;
+            padding-top: 20px;
+            border-top: 1px solid var(--lm-border);
+        }
+
+        .user-profile-sm {
+            display: flex;
+            align-items: center;
+        }
+        .user-avatar {
+            width: 36px;
+            height: 36px;
+            background-color: var(--lm-primary-light);
+            color: var(--lm-primary);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 600;
+            margin-right: 10px;
+        }
+        .user-info { display: flex; flex-direction: column; }
+        .user-name { font-size: 0.85rem; font-weight: 600; }
+        .user-role { font-size: 0.75rem; color: var(--lm-text-muted); }
+
+        /* --- ANA İÇERİK ALANI --- */
+        #main-content {
+            flex: 1;
+            padding: 30px 40px 30px 10px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Üst Menü / Aksiyon Barı (Görsel 2 İlhamlı) */
+        .top-action-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+        }
+
+        .view-tabs {
+            background: #fff;
+            padding: 4px;
+            border-radius: var(--lm-radius-md);
+            border: 1px solid var(--lm-border);
+            display: inline-flex;
+        }
+        .view-tabs button {
+            background: transparent;
+            border: none;
+            padding: 6px 16px;
+            font-size: 0.9rem;
+            font-weight: 500;
+            color: var(--lm-text-muted);
+            border-radius: var(--lm-radius-sm);
+        }
+        .view-tabs button.active {
+            background: var(--lm-bg);
+            color: var(--lm-text-main);
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+
+        .btn-primary-custom {
+            background-color: var(--lm-primary);
+            color: white;
+            border: none;
+            border-radius: var(--lm-radius-sm);
+            padding: 8px 20px;
+            font-weight: 500;
+            font-size: 0.95rem;
+            transition: opacity 0.2s;
+        }
+        .btn-primary-custom:hover { opacity: 0.9; color: white; }
+
+        /* --- KARTLAR VE LİSTELER (Görsel 1 & 2 Karışımı) --- */
+        .kanban-board {
+            display: flex;
+            gap: 20px;
+            align-items: flex-start;
+        }
+        .kanban-column {
+            flex: 1;
+            min-width: 300px;
+        }
+        .column-header {
+            font-size: 1rem;
+            font-weight: 600;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .column-count {
+            background: #e2e8f0;
+            color: var(--lm-text-muted);
+            font-size: 0.75rem;
+            padding: 2px 8px;
+            border-radius: 12px;
+        }
+
+        .ticket-card {
+            background: #ffffff;
+            border-radius: var(--lm-radius-md);
+            padding: 20px;
+            margin-bottom: 15px;
+            border: 1px solid var(--lm-border);
+            box-shadow: 0 1px 2px rgba(0,0,0,0.03);
+            transition: transform 0.2s, box-shadow 0.2s;
+            cursor: pointer;
+        }
+        .ticket-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+            border-color: #cbd5e1;
+        }
+
+        .ticket-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+        .client-name { font-size: 0.85rem; color: var(--lm-text-muted); }
+        .ticket-id { font-size: 0.8rem; color: #94a3b8; }
+
+        .ticket-title {
+            font-size: 1.05rem;
+            font-weight: 600;
+            margin-bottom: 15px;
+            line-height: 1.4;
+            color: var(--lm-text-main);
+        }
+
+        .ticket-badges {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+        .badge-custom {
+            padding: 4px 10px;
+            border-radius: 6px;
+            font-size: 0.75rem;
+            font-weight: 500;
+        }
+        .badge-category { background-color: var(--lm-primary-light); color: var(--lm-primary); }
+        .badge-status-open { background-color: #fef3c7; color: #d97706; }
+        .badge-status-progress { background-color: #e0e7ff; color: #4338ca; }
+        .badge-status-closed { background-color: #f1f5f9; color: #64748b; }
+
+        .ticket-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.8rem;
+            color: var(--lm-text-muted);
+            border-top: 1px solid var(--lm-border);
+            padding-top: 12px;
+        }
+
+        /* --- YAPAY ZEKA KUTUSU (Görsel 1 İlhamlı) --- */
+        .ai-analysis-box {
+            background-color: #fdfcff;
+            border: 1px solid #d8b4fe; /* Mor kenarlık */
+            border-radius: var(--lm-radius-md);
+            padding: 15px;
+            margin-top: 15px;
+            position: relative;
+        }
+        .ai-analysis-box::before {
+            content: "\f0d0"; /* FontAwesome magic wand */
+            font-family: "Font Awesome 6 Free";
+            font-weight: 900;
+            color: #a855f7;
+            position: absolute;
+            top: 15px;
+            left: 15px;
+        }
+        .ai-analysis-title {
+            font-weight: 600;
+            color: #7e22ce;
+            font-size: 0.9rem;
+            margin-left: 25px;
+            margin-bottom: 8px;
+        }
+        .ai-analysis-content {
+            font-size: 0.85rem;
+            color: #4b5563;
+            line-height: 1.5;
+        }
+
+        /* Form Modal */
+        .modal-content { border-radius: var(--lm-radius-lg); border: none; }
+        .modal-header { border-bottom: 1px solid var(--lm-border); }
+        .form-control { border-radius: var(--lm-radius-sm); padding: 10px 15px; }
+        .form-control:focus { border-color: var(--lm-primary); box-shadow: 0 0 0 3px var(--lm-primary-light); }
+
+    </style>
+</head>
+<body>
+
+<!-- SOL MENÜ (SİDEBAR) -->
+<nav id="sidebar">
+    <div class="sidebar-brand">
+        <i class="fa-solid fa-scale-balanced"></i> LegalMatch
+    </div>
+
+    <div class="nav-section-title">Çalışma Alanı</div>
+    <ul class="sidebar-menu">
+        <li><a href="#" class="active"><i class="fa-regular fa-folder-open"></i> Dosyalarım</a></li>
+        <li id="menu-pool" class="d-none"><a href="#"><i class="fa-solid fa-layer-group"></i> Eşleşme Havuzu</a></li>
+        <li><a href="#"><i class="fa-regular fa-calendar-check"></i> Takvim</a></li>
+    </ul>
+
+    <div class="nav-section-title mt-4">Sistem</div>
+    <ul class="sidebar-menu">
+        <li><a href="#"><i class="fa-solid fa-gear"></i> Ayarlar</a></li>
+    </ul>
+
+    <div class="sidebar-footer mt-auto">
+        <div class="user-profile-sm">
+            <div class="user-avatar" id="avatarInitials">U</div>
+            <div class="user-info">
+                <span class="user-name" id="userEmailDisplay">Kullanıcı</span>
+                <span class="user-role" id="userRoleDisplay">Yükleniyor...</span>
+            </div>
+            <a href="#" onclick="logout()" class="ms-auto text-muted" title="Çıkış Yap"><i class="fa-solid fa-arrow-right-from-bracket"></i></a>
+        </div>
+    </div>
+</nav>
+
+<!-- ANA İÇERİK -->
+<div id="main-content">
+
+    <!-- Üst Aksiyon Barı -->
+    <div class="top-action-bar">
+        <div class="view-tabs">
+            <button class="active"><i class="fa-solid fa-list me-2"></i>Liste</button>
+            <button><i class="fa-solid fa-columns me-2"></i>Kanban</button>
+        </div>
+
+        <!-- Vatandaş için Yeni Talep Butonu -->
+        <button id="btnNewTicket" class="btn-primary-custom d-none" data-bs-toggle="modal" data-bs-target="#newTicketModal">
+            <i class="fa-solid fa-plus me-2"></i>Yeni Hukuki Talep
+        </button>
+    </div>
+
+    <h3 class="fw-bold mb-4" id="pageTitle">Kontrol Paneli</h3>
+
+    <!-- ========================================== -->
+    <!-- VATANDAŞ (CLIENT) PANELİ -->
+    <!-- ========================================== -->
+    <div id="clientPanel" class="d-none kanban-board">
+        <div class="kanban-column" style="flex: 1.5;">
+            <div class="column-header">
+                Taleplerim <span class="column-count" id="clientTicketCount">0</span>
+            </div>
+            <div id="clientTicketsContainer">
+                <!-- JS ile Kartlar Yüklenecek -->
+            </div>
+        </div>
+
+        <!-- Seçilen Talebin Detayı (Sağ Sütun) -->
+        <div class="kanban-column d-none d-lg-block" id="clientTicketDetail">
+            <!-- Tıklanan biletin detayı buraya gelecek, şimdilik boş -->
+            <div class="text-center text-muted mt-5 pt-5">
+                <i class="fa-regular fa-file-lines fs-1 mb-3 opacity-25"></i>
+                <p>Detayları görmek için bir talebe tıklayın.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- AVUKAT (LAWYER) PANELİ -->
+    <!-- ========================================== -->
+    <div id="lawyerPanel" class="d-none kanban-board">
+        <!-- Havuz (Görsel 1 Sol Sütun Tarzı) -->
+        <div class="kanban-column">
+            <div class="column-header">
+                Uygun Açık Davalar (Havuz) <span class="column-count" id="poolCount">0</span>
+            </div>
+            <div id="matchingTicketsContainer">
+                <!-- JS ile Yüklenecek -->
+            </div>
+        </div>
+
+        <!-- Üstlenilenler (Görsel 1 Sağ Sütun Tarzı) -->
+        <div class="kanban-column">
+            <div class="column-header">
+                Üstlendiğim Davalar <span class="column-count" id="assignedCount">0</span>
+            </div>
+            <div id="myAssignedTicketsContainer">
+                <!-- JS ile Yüklenecek -->
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<!-- YENİ TALEP MODAL'I (Vatandaş İçin) -->
+<div class="modal fade" id="newTicketModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold">Yeni Talep Oluştur</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body p-4">
+                <form id="createTicketForm">
+                    <div class="mb-3">
+                        <label class="form-label text-muted small fw-bold">Kısa Başlık</label>
+                        <input type="text" id="ticketTitle" class="form-control" required placeholder="Örn: Haksız İşten Çıkarma">
+                    </div>
+                    <div class="mb-4">
+                        <label class="form-label text-muted small fw-bold">Olay Örgüsü (AI Analizi İçin)</label>
+                        <textarea id="ticketDesc" class="form-control" rows="5" required placeholder="Sorununuzu detaylıca anlatın..."></textarea>
+                    </div>
+                    <button type="submit" class="btn-primary-custom w-100" id="btnSubmitTicket">
+                        <i class="fa-solid fa-wand-magic-sparkles me-2"></i>Analiz Et ve Gönder
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Bootstrap JS (Modal için) -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+
+<script>
+    // --- TEMEL FONKSİYONLAR ---
+    function getCookie(name) {
+        const value = `; ${document.cookie}`;
+        const parts = value.split(`; ${name}=`);
+        if (parts.length === 2) return parts.pop().split(';').shift();
+        return null;
+    }
+
+    function parseJwt(token) {
+        try {
+            const base64Url = token.split('.')[1];
+            const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
+            return JSON.parse(decodeURIComponent(atob(base64).split('').map(c => '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2)).join('')));
+        } catch (e) { return null; }
+    }
+
+    const token = getCookie("jwt_token");
+
+    if (!token) {
+        window.location.href = "/login";
+    } else {
+        const decoded = parseJwt(token);
+        const email = decoded.sub;
+        document.getElementById("userEmailDisplay").innerText = email.split('@')[0]; // İsmi kısalt
+        document.getElementById("avatarInitials").innerText = email.charAt(0).toUpperCase();
+        initializeDashboard();
+    }
+
+    function logout() {
+        document.cookie = "jwt_token=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;";
+        window.location.href = "/login";
+    }
+
+    function formatDate(dateString) {
+        if(!dateString) return 'Bilinmiyor';
+        const date = new Date(dateString);
+        return date.toLocaleDateString('tr-TR', { day: 'numeric', month: 'short', hour: '2-digit', minute:'2-digit' });
+    }
+
+    // --- YÖNLENDİRME (BFLA KONTROLÜ) ---
+    async function initializeDashboard() {
+        const roleTest = await fetch('/api/v1/lawyers/matching-tickets', {
+            headers: { 'Authorization': 'Bearer ' + token }
+        });
+
+        if (roleTest.status === 403) {
+            // Vatandaş
+            document.getElementById("clientPanel").classList.remove("d-none");
+            document.getElementById("btnNewTicket").classList.remove("d-none");
+            document.getElementById("pageTitle").innerText = "Dosyalarım";
+            document.getElementById("userRoleDisplay").innerText = "Müvekkil / Vatandaş";
+            loadClientDashboard();
+        } else if (roleTest.ok) {
+            // Avukat
+            document.getElementById("lawyerPanel").classList.remove("d-none");
+            document.getElementById("menu-pool").classList.remove("d-none");
+            document.getElementById("pageTitle").innerText = "Gelen Kutusu & Havuz";
+            document.getElementById("userRoleDisplay").innerText = "Avukat";
+            loadLawyerDashboard();
+        }
+    }
+
+    // --- KART OLUŞTURUCU (Tasarım Şablonu) ---
+    function buildTicketCard(t, isLawyerPool, isAssigned) {
+        let statusBadgeClass = t.status === 'OPEN' ? 'badge-status-open' : (t.status === 'CLOSED' ? 'badge-status-closed' : 'badge-status-progress');
+        let statusText = t.status === 'OPEN' ? 'Açık' : (t.status === 'CLOSED' ? 'Kapandı' : 'İşlemde');
+
+        let actionButton = '';
+        if (isLawyerPool) {
+            actionButton = `<button class="btn btn-sm btn-link text-primary p-0 text-decoration-none fw-bold" onclick="acceptTicket(${t.id}, event)"><i class="fa-solid fa-handshake me-1"></i>Üstlen</button>`;
+        } else if (isAssigned && t.status !== 'CLOSED') {
+            actionButton = `<button class="btn btn-sm btn-link text-danger p-0 text-decoration-none fw-bold" onclick="closeTicket(${t.id}, event)"><i class="fa-solid fa-lock me-1"></i>Kapat</button>`;
+        }
+
+        let aiBox = t.aiSummary ? `
+            <div class="ai-analysis-box mb-3">
+                <div class="ai-analysis-title">AI Analizi & Kategori</div>
+                <div class="ai-analysis-content">${t.aiSummary}</div>
+            </div>
+        ` : '';
+
+        return `
+            <div class="ticket-card" onclick="showTicketDetail(${t.id})">
+                <div class="ticket-header">
+                    <span class="client-name">${t.clientFullName || 'Bilinmiyor'}</span>
+                    <span class="ticket-id">#${t.id}</span>
+                </div>
+                <div class="ticket-title">${t.title}</div>
+                <div class="ticket-badges">
+                    <span class="badge-custom badge-category">${t.categoryName || 'Kategorize Ediliyor'}</span>
+                    <span class="badge-custom ${statusBadgeClass}">${statusText}</span>
+                </div>
+                ${aiBox}
+                <div class="ticket-footer">
+                    <span><i class="fa-regular fa-clock me-1"></i>${formatDate(t.createdAt)}</span>
+                    ${actionButton}
+                </div>
+            </div>
+        `;
+    }
+
+    // Seçilen kartın detayını gösterme (şimdilik sadece uyarı)
+    window.showTicketDetail = function(id) {
+        // İleride detaylar sağ panele yazdırılabilir.
+        console.log("Seçilen talep ID:", id);
+    };
+
+    // --- VATANDAŞ İŞLEMLERİ ---
+    async function loadClientDashboard() {
+        const response = await fetch('/api/v1/tickets/my-tickets', { headers: { 'Authorization': 'Bearer ' + token } });
+        if(response.ok) {
+            const tickets = await response.json();
+            const container = document.getElementById("clientTicketsContainer");
+            document.getElementById("clientTicketCount").innerText = tickets.length;
+            container.innerHTML = "";
+
+            if(tickets.length === 0) {
+                container.innerHTML = `<div class="text-muted text-center mt-4">Henüz bir talebiniz yok. Sağ üstten yeni talep oluşturabilirsiniz.</div>`;
+                return;
+            }
+
+            tickets.forEach(t => {
+                container.innerHTML += buildTicketCard(t, false, false);
+            });
+        }
+    }
+
+    document.getElementById("createTicketForm")?.addEventListener("submit", async function(e) {
+        e.preventDefault();
+        const btn = document.getElementById("btnSubmitTicket");
+        const originalText = btn.innerHTML;
+        btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin me-2"></i>Analiz Ediliyor...';
+        btn.disabled = true;
+
+        const requestBody = {
+            title: document.getElementById("ticketTitle").value,
+            description: document.getElementById("ticketDesc").value
+        };
+
+        const response = await fetch('/api/v1/tickets', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+            body: JSON.stringify(requestBody)
+        });
+
+        if(response.ok) {
+            document.getElementById("createTicketForm").reset();
+            const modal = bootstrap.Modal.getInstance(document.getElementById('newTicketModal'));
+            modal.hide();
+            loadClientDashboard();
+        } else {
+            alert("Hata oluştu. Açıklama uygun olmayabilir.");
+        }
+        btn.innerHTML = originalText;
+        btn.disabled = false;
+    });
+
+    // --- AVUKAT İŞLEMLERİ ---
+    async function loadLawyerDashboard() {
+        // Havuz
+        const matchingRes = await fetch('/api/v1/lawyers/matching-tickets', { headers: { 'Authorization': 'Bearer ' + token } });
+        if(matchingRes.ok) {
+            const tickets = await matchingRes.json();
+            document.getElementById("poolCount").innerText = tickets.length;
+            const container = document.getElementById("matchingTicketsContainer");
+            container.innerHTML = tickets.length === 0 ? "<div class='text-muted mt-3'>Uygun dava bulunamadı.</div>" : "";
+            tickets.forEach(t => { container.innerHTML += buildTicketCard(t, true, false); });
+        }
+
+        // Üstlenilenler
+        const assignedRes = await fetch('/api/v1/lawyers/my-tickets', { headers: { 'Authorization': 'Bearer ' + token } });
+        if(assignedRes.ok) {
+            const tickets = await assignedRes.json();
+            document.getElementById("assignedCount").innerText = tickets.length;
+            const container = document.getElementById("myAssignedTicketsContainer");
+            container.innerHTML = tickets.length === 0 ? "<div class='text-muted mt-3'>Aktif dosyanız yok.</div>" : "";
+            tickets.forEach(t => { container.innerHTML += buildTicketCard(t, false, true); });
+        }
+    }
+
+    window.acceptTicket = async function(ticketId, event) {
+        event.stopPropagation(); // Kart tıklamasını (showTicketDetail) engelle
+        const response = await fetch(`/api/v1/lawyers/tickets/${ticketId}/accept`, {
+            method: 'POST',
+            headers: { 'Authorization': 'Bearer ' + token }
+        });
+        if(response.ok) loadLawyerDashboard();
+    };
+
+    window.closeTicket = async function(ticketId, event) {
+        event.stopPropagation();
+        if(confirm("Dosyayı kapatmak istediğinize emin misiniz?")) {
+            const response = await fetch(`/api/v1/lawyers/tickets/${ticketId}/close`, {
+                method: 'PATCH',
+                headers: { 'Authorization': 'Bearer ' + token }
+            });
+            if(response.ok) loadLawyerDashboard();
+        }
+    };
+</script>
+</body>
+</html>

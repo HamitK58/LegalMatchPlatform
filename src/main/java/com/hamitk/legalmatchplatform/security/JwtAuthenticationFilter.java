@@ -2,6 +2,7 @@ package com.hamitk.legalmatchplatform.security;
 
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
+import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
@@ -31,33 +32,47 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     ) throws ServletException, IOException {
 
         final String authHeader = request.getHeader("Authorization");
-        final String jwt;
-        final String userEmail;
+        String jwt = null;
+        String userEmail = null;
 
-        // İstekte Token (Bearer) yoksa, diğer filtrelere geç (giriş yapmayan biri olabilir)
-        if (authHeader == null || !authHeader.startsWith("Bearer ")) {
+        // 1. Önce Header'a bak (Postman veya Mobil Uygulama için)
+        if (authHeader != null && authHeader.startsWith("Bearer ")) {
+            jwt = authHeader.substring(7);
+        }
+        // 2. Header yoksa Tarayıcı Çerezlerine (Cookie) bak (Thymeleaf için)
+        else if (request.getCookies() != null) {
+            for (Cookie cookie : request.getCookies()) {
+                if ("jwt_token".equals(cookie.getName())) {
+                    jwt = cookie.getValue();
+                    break;
+                }
+            }
+        }
+
+        // 3. Hiçbir yerden token bulunamadıysa kimlik doğrulamayı atla
+        if (jwt == null) {
             filterChain.doFilter(request, response);
             return;
         }
 
-        // "Bearer " kısmını (ilk 7 karakteri) kesip saf tokeni alıyoruz
-        jwt = authHeader.substring(7);
-        userEmail = jwtService.extractUsername(jwt);
+        try {
+            userEmail = jwtService.extractUsername(jwt);
 
-        // Email token'dan çıktıysa ve kullanıcı henüz authenticate olmadıysa (sisteme girmedise)
-        if (userEmail != null && SecurityContextHolder.getContext().getAuthentication() == null) {
-            UserDetails userDetails = this.userDetailsService.loadUserByUsername(userEmail);
+            if (userEmail != null && SecurityContextHolder.getContext().getAuthentication() == null) {
+                UserDetails userDetails = this.userDetailsService.loadUserByUsername(userEmail);
 
-            // Token geçerli mi kontrol et
-            if (jwtService.isTokenValid(jwt, userDetails)) {
-                // Her şey yolundaysa, Security Context'e "Bu kullanıcı güvenilir" bilgisini ekle
-                UsernamePasswordAuthenticationToken authToken = new UsernamePasswordAuthenticationToken(
-                        userDetails, null, userDetails.getAuthorities()
-                );
-                authToken.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
-                SecurityContextHolder.getContext().setAuthentication(authToken);
+                if (jwtService.isTokenValid(jwt, userDetails)) {
+                    UsernamePasswordAuthenticationToken authToken = new UsernamePasswordAuthenticationToken(
+                            userDetails, null, userDetails.getAuthorities()
+                    );
+                    authToken.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
+                    SecurityContextHolder.getContext().setAuthentication(authToken);
+                }
             }
+        } catch (Exception e) {
+            // Hatalı veya süresi dolmuş token reddedilir
         }
+
         filterChain.doFilter(request, response);
     }
 }

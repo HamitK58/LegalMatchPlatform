@@ -47,4 +47,20 @@ public class LawyerController {
     ) {
         return ResponseEntity.ok(ticketService.acceptTicket(ticketId, currentLawyer));
     }
+    // 4. Avukatın üstlendiği kendi davalarını listelemesi
+    @GetMapping("/my-tickets")
+    public ResponseEntity<List<TicketResponse>> getMyAssignedTickets(
+            @AuthenticationPrincipal User currentLawyer
+    ) {
+        return ResponseEntity.ok(ticketService.getMyAssignedTickets(currentLawyer));
+    }
+
+    // 5. Avukatın süreci biten davayı kapatması (CLOSED)
+    @PatchMapping("/tickets/{ticketId}/close")
+    public ResponseEntity<TicketResponse> closeTicket(
+            @PathVariable Long ticketId,
+            @AuthenticationPrincipal User currentLawyer
+    ) {
+        return ResponseEntity.ok(ticketService.closeTicket(ticketId, currentLawyer));
+    }
 }

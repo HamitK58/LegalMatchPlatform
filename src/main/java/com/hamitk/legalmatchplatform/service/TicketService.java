@@ -124,6 +124,34 @@ public class TicketService {
         Ticket updatedTicket = ticketRepository.save(ticket);
         return mapToResponse(updatedTicket);
     }
+    // 4. AVUKATIN KENDİ ÜSTLENDİĞİ DAVALARI GÖRMESİ
+    @Transactional(readOnly = true)
+    public List<TicketResponse> getMyAssignedTickets(User currentLawyer) {
+        return ticketRepository.findByAssignedLawyerIdOrderByCreatedAtDesc(currentLawyer.getId())
+                .stream()
+                .map(this::mapToResponse)
+                .toList();
+    }
+
+    // 5. AVUKATIN DAVAYI SONUÇLANDIRIP KAPATMASI
+    @Transactional
+    public TicketResponse closeTicket(Long ticketId, User currentLawyer) {
+        Ticket ticket = ticketRepository.findById(ticketId)
+                .orElseThrow(() -> new RuntimeException("Talep bulunamadı."));
+
+        // BOLA Koruması: Bu davayı kapatmaya çalışan avukat, gerçekten davanın atandığı avukat mı?
+        if (ticket.getAssignedLawyer() == null || !ticket.getAssignedLawyer().getId().equals(currentLawyer.getId())) {
+            throw new RuntimeException("Bu davayı kapatma yetkiniz yok. Dava size atanmamış.");
+        }
+
+        if (ticket.getStatus() == TicketStatus.CLOSED) {
+            throw new RuntimeException("Bu dava zaten daha önceden kapatılmış.");
+        }
+
+        ticket.setStatus(TicketStatus.CLOSED);
+        Ticket updatedTicket = ticketRepository.save(ticket);
+        return mapToResponse(updatedTicket);
+    }
 
     private TicketResponse mapToResponse(Ticket ticket) {
         return TicketResponse.builder()
