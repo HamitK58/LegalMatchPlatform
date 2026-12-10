@@ -50,6 +50,10 @@ public class Ticket {
     @Column(updatable = false)
     private LocalDateTime createdAt;
 
+    @Version
+    @Column(columnDefinition = "bigint default 0")
+    private Long version;
+
     @PrePersist
     protected void onCreate() {
         this.createdAt = LocalDateTime.now();

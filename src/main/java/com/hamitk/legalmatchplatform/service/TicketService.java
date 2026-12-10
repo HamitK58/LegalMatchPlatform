@@ -15,9 +15,11 @@ import com.hamitk.legalmatchplatform.repository.ExpertiseAreaRepository;
 import com.hamitk.legalmatchplatform.repository.TicketRepository;
 import com.hamitk.legalmatchplatform.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.util.Collections;
 import java.util.HashSet;
@@ -33,25 +35,54 @@ public class TicketService {
     private final UserRepository userRepository;
     private final GeminiAiService geminiAiService;
 
-    @Transactional
+    @Autowired(required = false)
+    private TransactionTemplate transactionTemplate;
+
+    // Harici HTTP (Gemini AI) çağrısı DB bağlantısını meşgul etmemek için transaction dışında yapılır.
     public TicketResponse createTicket(CreateTicketRequest request, User currentUser) {
         AiAnalysisResponse aiResult = geminiAiService.analyzeLegalIssue(request.getDescription());
         if (aiResult == null || aiResult.getCategory() == null || aiResult.getCategory().isBlank()) {
             throw new ExternalServiceException("Yapay zeka servisi geçerli bir kategori döndürmedi.");
         }
 
+        String rawCategory = aiResult.getCategory().trim();
+        String summary = (aiResult.getSummary() != null && !aiResult.getSummary().isBlank())
+                ? aiResult.getSummary().trim()
+                : "Vatandaş beyanı ön incelemeye alındı.";
+
+        if (transactionTemplate != null) {
+            return transactionTemplate.execute(status -> persistTicket(request, currentUser, rawCategory, summary));
+        }
+        return persistTicket(request, currentUser, rawCategory, summary);
+    }
+
+    private TicketResponse persistTicket(
+            CreateTicketRequest request,
+            User currentUser,
+            String rawCategory,
+            String summary
+    ) {
+        // AI çıktısını önce izin verilen sabit hukuk dalları listesiyle doğrula, ardından DB'deki mevcut
+        // ExpertiseArea kayıtlarıyla eşle; listede olmayan uydurma kategori gelirse "Genel Hukuk"a düşür.
+        String targetCategory = GeminiAiService.ALLOWED_CATEGORIES.stream()
+                .filter(allowed -> allowed.equalsIgnoreCase(rawCategory))
+                .findFirst()
+                .orElse(GeminiAiService.DEFAULT_CATEGORY);
+
         ExpertiseArea expertiseArea = expertiseAreaRepository
-                .findByNameIgnoreCase(aiResult.getCategory().trim())
-                .orElseGet(() -> expertiseAreaRepository.save(
-                        ExpertiseArea.builder()
-                                .name(aiResult.getCategory().trim())
-                                .build()
-                ));
+                .findByNameIgnoreCase(targetCategory)
+                .orElseGet(() -> expertiseAreaRepository
+                        .findByNameIgnoreCase(GeminiAiService.DEFAULT_CATEGORY)
+                        .orElseGet(() -> expertiseAreaRepository.save(
+                                ExpertiseArea.builder()
+                                        .name(GeminiAiService.DEFAULT_CATEGORY)
+                                        .build()
+                        )));
 
         Ticket ticket = Ticket.builder()
                 .title(request.getTitle())
                 .description(request.getDescription())
-                .aiSummary(aiResult.getSummary())
+                .aiSummary(summary)
                 .status(TicketStatus.OPEN)
                 .client(currentUser)
                 .expertiseArea(expertiseArea)
@@ -93,12 +124,13 @@ public class TicketService {
 
         Set<ExpertiseArea> areas = new HashSet<>();
         for (String name : expertiseNames) {
-            if (name == null || name.isBlank()) {
+            if (name == null || name.trim().isEmpty()) {
                 throw new IllegalArgumentException("Uzmanlık alanı adı boş olamaz.");
             }
-            ExpertiseArea area = expertiseAreaRepository.findByNameIgnoreCase(name.trim())
-                    .orElseGet(() -> expertiseAreaRepository.save(
-                            ExpertiseArea.builder().name(name.trim()).build()
+            String trimmedName = name.trim();
+            ExpertiseArea area = expertiseAreaRepository.findByNameIgnoreCase(trimmedName)
+                    .orElseThrow(() -> new ResourceNotFoundException(
+                            "Geçersiz veya sistemde tanımlı olmayan uzmanlık alanı: " + trimmedName
                     ));
             areas.add(area);
         }
@@ -147,12 +179,12 @@ public class TicketService {
         }
 
         ticket.setAssignedLawyer(lawyer);
-        // Not: TicketStatus enum'ında IN_PROGRESS yerine ASSIGNED veya MATCHED varsa onu seç
         ticket.setStatus(TicketStatus.IN_PROGRESS);
 
         Ticket updatedTicket = ticketRepository.save(ticket);
         return mapToResponse(updatedTicket);
     }
+
     // 4. AVUKATIN KENDİ ÜSTLENDİĞİ DAVALARI GÖRMESİ
     @Transactional(readOnly = true)
     public List<TicketResponse> getMyAssignedTickets(User currentLawyer) {
