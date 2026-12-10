@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LegalMatch | Kayıt Ol</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --lm-primary: #5e5ce6;
+            --lm-primary-dark: #4b49c9;
+            --lm-primary-light: #ececfa;
+            --lm-bg: #f4f5f7;
+            --lm-border: #e5e7eb;
+        }
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--lm-bg);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        .auth-wrapper {
+            background: #ffffff;
+            border-radius: 20px;
+            border: 1px solid var(--lm-border);
+            box-shadow: 0 12px 32px rgba(15, 23, 42, 0.06);
+            overflow: hidden;
+            width: 100%;
+            max-width: 960px;
+            display: flex;
+        }
+        .auth-sidebar {
+            background: linear-gradient(145deg, #5e5ce6 0%, #3b38b3 100%);
+            color: #ffffff;
+            padding: 48px 40px;
+            width: 40%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+        .auth-form-area {
+            padding: 42px 48px;
+            width: 60%;
+        }
+        @media (max-width: 768px) {
+            .auth-sidebar { display: none !important; }
+            .auth-form-area { width: 100%; padding: 32px 24px; }
+        }
+        /* Rol Seçim Kartları */
+        .role-selector {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+        .role-card {
+            border: 1.5px solid var(--lm-border);
+            border-radius: 12px;
+            padding: 14px;
+            cursor: pointer;
+            text-align: center;
+            transition: all 0.15s ease;
+            user-select: none;
+        }
+        .role-card:hover {
+            border-color: var(--lm-primary);
+            background: #fafaff;
+        }
+        .role-card.active {
+            border-color: var(--lm-primary);
+            background: var(--lm-primary-light);
+            color: var(--lm-primary);
+        }
+        .role-card i { font-size: 1.3rem; margin-bottom: 6px; display: block; }
+        .role-card .role-title { font-weight: 600; font-size: 0.9rem; }
+        .role-card .role-sub { font-size: 0.74rem; color: #6b7280; }
+        .role-card.active .role-sub { color: #4b49c9; }
+
+        /* Uzmanlık Alanı Kutucukları */
+        .reg-expertise-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 8px;
+        }
+        .reg-expertise-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 10px;
+            border: 1px solid var(--lm-border);
+            border-radius: 8px;
+            font-size: 0.82rem;
+            cursor: pointer;
+            user-select: none;
+        }
+        .reg-expertise-item:hover {
+            border-color: var(--lm-primary);
+            background: #fafaff;
+        }
+
+        .form-control {
+            border-radius: 10px;
+            border-color: var(--lm-border);
+            padding: 10px 14px;
+            font-size: 0.92rem;
+        }
+        .form-control:focus {
+            border-color: var(--lm-primary);
+            box-shadow: 0 0 0 3px var(--lm-primary-light);
+        }
+        .btn-primary-custom {
+            background-color: var(--lm-primary);
+            color: #fff;
+            border: none;
+            border-radius: 10px;
+            padding: 12px;
+            font-weight: 600;
+            transition: background 0.2s;
+        }
+        .btn-primary-custom:hover {
+            background-color: var(--lm-primary-dark);
+            color: #fff;
+        }
+        .auth-link {
+            color: var(--lm-primary);
+            text-decoration: none;
+            font-weight: 600;
+        }
+        .auth-link:hover { text-decoration: underline; }
+    </style>
+</head>
+<body>
+
+<div class="auth-wrapper">
+    <div class="auth-sidebar d-none d-md-flex">
+        <h2 class="fw-bold mb-3"><i class="fa-solid fa-scale-balanced me-2"></i>LegalMatch</h2>
+        <p class="opacity-90 mb-4">Hukuki sorunlarınıza en uygun uzmanla dakikalar içinde eşleşin.</p>
+        <ul class="list-unstyled small opacity-75">
+            <li class="mb-2"><i class="fa-solid fa-shield-halved me-2"></i>Uçtan Uca Güvenli Dosya Takibi</li>
+            <li class="mb-2"><i class="fa-solid fa-wand-magic-sparkles me-2"></i>AI Destekli Vaka Sınıflandırma</li>
+            <li class="mb-2"><i class="fa-solid fa-bolt me-2"></i>Anlık Avukat Eşleşme Havuzu</li>
+        </ul>
+    </div>
+
+    <div class="auth-form-area">
+        <h3 class="fw-bold text-dark mb-1">Hesap Oluştur</h3>
+        <p class="text-muted small mb-4">Hesap türünüzü seçin ve bilgilerinizi girin.</p>
+
+        <div id="errorMessage" class="alert alert-danger d-none rounded-3 small py-2" role="alert">
+            <i class="fa-solid fa-triangle-exclamation me-2"></i><span id="errorText"></span>
+        </div>
+
+        <!-- Rol Seçici -->
+        <div class="role-selector">
+            <div class="role-card active" id="cardClient" onclick="selectRole('ROLE_CLIENT')">
+                <i class="fa-regular fa-user"></i>
+                <div class="role-title">Vatandaş / Müvekkil</div>
+                <div class="role-sub">Hukuki talep oluştur</div>
+            </div>
+            <div class="role-card" id="cardLawyer" onclick="selectRole('ROLE_LAWYER')">
+                <i class="fa-solid fa-gavel"></i>
+                <div class="role-title">Avukat</div>
+                <div class="role-sub">Dava havuzuna eriş</div>
+            </div>
+        </div>
+
+        <form id="registerForm">
+            <div class="row g-3 mb-3">
+                <div class="col-6">
+                    <label class="form-label small fw-semibold text-muted mb-1">Ad</label>
+                    <input type="text" id="firstName" class="form-control" required placeholder="Adınız">
+                </div>
+                <div class="col-6">
+                    <label class="form-label small fw-semibold text-muted mb-1">Soyad</label>
+                    <input type="text" id="lastName" class="form-control" required placeholder="Soyadınız">
+                </div>
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label small fw-semibold text-muted mb-1">E-Posta Adresi</label>
+                <input type="email" id="email" class="form-control" required placeholder="ornek@email.com">
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label small fw-semibold text-muted mb-1">Şifre</label>
+                <input type="password" id="password" class="form-control" required minlength="6" placeholder="En az 6 karakter">
+            </div>
+
+            <!-- Sadece Avukat Seçildiğinde Açılan Alanlar -->
+            <div class="d-none" id="barNumberGroup">
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold text-muted mb-1">Baro Sicil Numarası</label>
+                    <input type="text" id="barRegistrationNumber" class="form-control" placeholder="Örn: 34-12345">
+                </div>
+                <div class="mb-4">
+                    <label class="form-label small fw-semibold text-muted mb-1">Uzmanlık Alanlarınız</label>
+                    <div class="reg-expertise-grid" id="regExpertiseList">
+                        <label class="reg-expertise-item"><input type="checkbox" class="form-check-input m-0" value="İş Hukuku" checked><span>İş Hukuku</span></label>
+                        <label class="reg-expertise-item"><input type="checkbox" class="form-check-input m-0" value="Tüketici Hukuku"><span>Tüketici Hukuku</span></label>
+                        <label class="reg-expertise-item"><input type="checkbox" class="form-check-input m-0" value="Aile Hukuku"><span>Aile Hukuku</span></label>
+                        <label class="reg-expertise-item"><input type="checkbox" class="form-check-input m-0" value="Ceza Hukuku"><span>Ceza Hukuku</span></label>
+                        <label class="reg-expertise-item"><input type="checkbox" class="form-check-input m-0" value="Bilişim Hukuku"><span>Bilişim Hukuku</span></label>
+                        <label class="reg-expertise-item"><input type="checkbox" class="form-check-input m-0" value="Miras Hukuku"><span>Miras Hukuku</span></label>
+                    </div>
+                </div>
+            </div>
+
+            <button type="submit" id="btnRegister" class="btn-primary-custom w-100 mt-1">
+                <i class="fa-solid fa-user-plus me-2"></i>Kayıt Ol ve Başla
+            </button>
+        </form>
+
+        <p class="text-center text-muted small mt-4 mb-0">
+            Zaten hesabınız var mı? <a href="/login" class="auth-link">Giriş Yap</a>
+        </p>
+    </div>
+</div>
+
+<script>
+    let selectedRole = "ROLE_CLIENT";
+
+    function selectRole(role) {
+        selectedRole = role;
+        document.getElementById("cardClient").classList.toggle("active", role === "ROLE_CLIENT");
+        document.getElementById("cardLawyer").classList.toggle("active", role === "ROLE_LAWYER");
+
+        const barGroup = document.getElementById("barNumberGroup");
+        const barInput = document.getElementById("barRegistrationNumber");
+
+        if (role === "ROLE_LAWYER") {
+            barGroup.classList.remove("d-none");
+            barInput.required = true;
+        } else {
+            barGroup.classList.add("d-none");
+            barInput.required = false;
+            barInput.value = "";
+        }
+    }
+
+    function showError(msg) {
+        document.getElementById("errorText").innerText = msg;
+        document.getElementById("errorMessage").classList.remove("d-none");
+    }
+
+    document.getElementById("registerForm").addEventListener("submit", async function(e) {
+        e.preventDefault();
+        document.getElementById("errorMessage").classList.add("d-none");
+
+        const btn = document.getElementById("btnRegister");
+        const originalHtml = btn.innerHTML;
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin me-2"></i>Hesap Oluşturuluyor...';
+
+        const payload = {
+            firstName: document.getElementById("firstName").value.trim(),
+            lastName: document.getElementById("lastName").value.trim(),
+            email: document.getElementById("email").value.trim(),
+            password: document.getElementById("password").value,
+            role: selectedRole
+        };
+
+        if (selectedRole === "ROLE_LAWYER") {
+            payload.barRegistrationNumber = document.getElementById("barRegistrationNumber").value.trim();
+        }
+
+        try {
+            const response = await fetch('/api/v1/auth/register', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+
+            if (response.ok) {
+                const data = await response.json();
+                document.cookie = "jwt_token=" + data.token + "; path=/; max-age=86400; SameSite=Strict";
+
+                // Avukat ise seçtiği uzmanlık alanlarını hemen kaydet
+                if (selectedRole === "ROLE_LAWYER") {
+                    const selectedExpertises = Array.from(
+                        document.querySelectorAll('#regExpertiseList input[type="checkbox"]:checked')
+                    ).map(cb => cb.value);
+
+                    if (selectedExpertises.length > 0) {
+                        await fetch('/api/v1/lawyers/expertises', {
+                            method: 'PUT',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'Authorization': 'Bearer ' + data.token
+                            },
+                            body: JSON.stringify({ expertiseNames: selectedExpertises })
+                        });
+                        localStorage.setItem(`expertises_${payload.email}`, JSON.stringify(selectedExpertises));
+                    }
+                }
+
+                window.location.href = "/dashboard";
+            } else {
+                const errData = await response.json().catch(() => null);
+                if (errData && errData.validationErrors) {
+                    const firstErr = Object.values(errData.validationErrors)[0];
+                    showError(firstErr || "Lütfen tüm alanları geçerli şekilde doldurun.");
+                } else if (errData && errData.message && errData.message.includes("already exists")) {
+                    showError("Bu e-posta adresiyle zaten bir hesap mevcut.");
+                } else {
+                    showError((errData && errData.message) || "Kayıt sırasında bir hata oluştu.");
+                }
+            }
+        } catch (err) {
+            showError("Sunucuya bağlanılamadı.");
+        } finally {
+            btn.disabled = false;
+            btn.innerHTML = originalHtml;
+        }
+    });
+</script>
+</body>
+</html>

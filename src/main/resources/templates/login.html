@@ -3,116 +3,281 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>LegalMatch | Kurumsal Giriş</title>
+    <title>LegalMatch | Giriş Yap</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <style>
+        :root {
+            --lm-primary: #5e5ce6;
+            --lm-primary-dark: #4b49c9;
+            --lm-primary-light: #ececfa;
+            --lm-bg: #f4f5f7;
+            --lm-border: #e5e7eb;
+        }
         body {
-            font-family: 'Poppins', sans-serif;
-            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
-            height: 100vh;
+            font-family: 'Inter', sans-serif;
+            background: var(--lm-bg);
+            min-height: 100vh;
             display: flex;
             align-items: center;
             justify-content: center;
+            padding: 20px;
         }
-        .login-wrapper {
+        .auth-wrapper {
             background: #ffffff;
             border-radius: 20px;
-            box-shadow: 0 15px 35px rgba(0,0,0,0.1);
+            border: 1px solid var(--lm-border);
+            box-shadow: 0 12px 32px rgba(15, 23, 42, 0.06);
             overflow: hidden;
             width: 100%;
-            max-width: 900px;
+            max-width: 920px;
             display: flex;
         }
-        .login-sidebar {
-            background: linear-gradient(135deg, #0d6efd 0%, #0a58ca 100%);
-            color: white;
-            padding: 50px;
-            width: 45%;
+        .auth-sidebar {
+            background: linear-gradient(145deg, #5e5ce6 0%, #3b38b3 100%);
+            color: #ffffff;
+            padding: 48px 40px;
+            width: 44%;
             display: flex;
             flex-direction: column;
             justify-content: center;
         }
-        .login-form-area {
-            padding: 50px;
-            width: 55%;
+        .auth-form-area {
+            padding: 48px;
+            width: 56%;
+        }
+        @media (max-width: 768px) {
+            .auth-sidebar { display: none !important; }
+            .auth-form-area { width: 100%; padding: 32px 24px; }
+        }
+        .form-control {
+            border-radius: 10px;
+            border-color: var(--lm-border);
         }
         .form-control:focus {
-            box-shadow: none;
-            border-color: #0d6efd;
+            border-color: var(--lm-primary);
+            box-shadow: 0 0 0 3px var(--lm-primary-light);
         }
-        .btn-primary {
+        .btn-primary-custom {
+            background-color: var(--lm-primary);
+            color: #fff;
+            border: none;
             border-radius: 10px;
             padding: 12px;
             font-weight: 600;
-            letter-spacing: 0.5px;
+            transition: background 0.2s;
         }
+        .btn-primary-custom:hover {
+            background-color: var(--lm-primary-dark);
+            color: #fff;
+        }
+        .divider {
+            display: flex;
+            align-items: center;
+            text-align: center;
+            color: #9ca3af;
+            font-size: 0.78rem;
+            margin: 24px 0 16px;
+        }
+        .divider::before, .divider::after {
+            content: '';
+            flex: 1;
+            border-bottom: 1px solid var(--lm-border);
+        }
+        .divider span { padding: 0 12px; }
+        .btn-demo {
+            border: 1px solid var(--lm-border);
+            background: #f9fafb;
+            color: #374151;
+            border-radius: 10px;
+            padding: 10px 12px;
+            font-size: 0.85rem;
+            font-weight: 500;
+            transition: all 0.15s ease;
+        }
+        .btn-demo:hover {
+            border-color: var(--lm-primary);
+            background: var(--lm-primary-light);
+            color: var(--lm-primary);
+        }
+        .auth-link {
+            color: var(--lm-primary);
+            text-decoration: none;
+            font-weight: 600;
+        }
+        .auth-link:hover { text-decoration: underline; }
     </style>
 </head>
 <body>
 
-<div class="login-wrapper">
+<div class="auth-wrapper">
     <!-- Sol Bilgi Paneli -->
-    <div class="login-sidebar d-none d-md-flex">
-        <h2 class="fw-bold mb-4"><i class="fa-solid fa-scale-balanced me-2"></i>LegalMatch</h2>
-        <p class="fs-5 mb-4">Yapay Zeka Destekli Hukuki Eşleştirme Platformu</p>
-        <ul class="list-unstyled mt-3 opacity-75">
-            <li class="mb-2"><i class="fa-solid fa-check-circle me-2"></i> Güvenli JWT Altyapısı</li>
-            <li class="mb-2"><i class="fa-solid fa-check-circle me-2"></i> Gemini AI NLP Analizi</li>
-            <li class="mb-2"><i class="fa-solid fa-check-circle me-2"></i> Rol Bazlı Erişim (RBAC)</li>
+    <div class="auth-sidebar d-none d-md-flex">
+        <h2 class="fw-bold mb-3"><i class="fa-solid fa-scale-balanced me-2"></i>LegalMatch</h2>
+        <p class="opacity-90 mb-4" style="font-size: 1.05rem;">Yapay Zeka Destekli Hukuki Eşleştirme ve Dosya Yönetim Platformu</p>
+        <ul class="list-unstyled mt-2 small opacity-75">
+            <li class="mb-2"><i class="fa-solid fa-circle-check me-2"></i>Gemini AI ile Otomatik Hukuki Analiz</li>
+            <li class="mb-2"><i class="fa-solid fa-circle-check me-2"></i>JWT & Rol Bazlı Güvenli Erişim (RBAC)</li>
+            <li class="mb-2"><i class="fa-solid fa-circle-check me-2"></i>Uzmanlık Alanına Göre Akıllı Havuz</li>
         </ul>
     </div>
 
     <!-- Sağ Form Paneli -->
-    <div class="login-form-area">
-        <h3 class="fw-bold text-dark mb-2">Hoş Geldiniz</h3>
-        <p class="text-muted mb-4">Devam etmek için hesabınıza giriş yapın.</p>
+    <div class="auth-form-area">
+        <h3 class="fw-bold text-dark mb-1">Tekrar Hoş Geldiniz</h3>
+        <p class="text-muted small mb-4">Çalışma alanınıza erişmek için giriş yapın.</p>
 
-        <div id="errorMessage" class="alert alert-danger d-none rounded-3" role="alert">
+        <div id="errorMessage" class="alert alert-danger d-none rounded-3 small py-2" role="alert">
             <i class="fa-solid fa-triangle-exclamation me-2"></i><span id="errorText">E-posta veya şifre hatalı.</span>
         </div>
 
         <form id="loginForm">
             <div class="form-floating mb-3">
-                <input type="email" class="form-control rounded-3" id="email" placeholder="name@example.com" required>
+                <input type="email" class="form-control" id="email" placeholder="ornek@test.com" required>
                 <label for="email">E-Posta Adresi</label>
             </div>
             <div class="form-floating mb-4">
-                <input type="password" class="form-control rounded-3" id="password" placeholder="Şifre" required>
+                <input type="password" class="form-control" id="password" placeholder="Şifre" required>
                 <label for="password">Şifre</label>
             </div>
-            <button type="submit" class="btn btn-primary w-100"><i class="fa-solid fa-arrow-right-to-bracket me-2"></i>Sisteme Giriş Yap</button>
+            <button type="submit" id="btnLogin" class="btn-primary-custom w-100">
+                <i class="fa-solid fa-arrow-right-to-bracket me-2"></i>Giriş Yap
+            </button>
         </form>
+
+        <!-- Tek Tıkla Demo Girişi -->
+        <div class="divider"><span>HIZLI DEMO GİRİŞİ</span></div>
+        <div class="row g-2">
+            <div class="col-6">
+                <button type="button" class="btn btn-demo w-100" id="btnDemoClient" onclick="demoLogin('ROLE_CLIENT')">
+                    <i class="fa-regular fa-user me-1"></i> Demo Vatandaş
+                </button>
+            </div>
+            <div class="col-6">
+                <button type="button" class="btn btn-demo w-100" id="btnDemoLawyer" onclick="demoLogin('ROLE_LAWYER')">
+                    <i class="fa-solid fa-gavel me-1"></i> Demo Avukat
+                </button>
+            </div>
+        </div>
+
+        <p class="text-center text-muted small mt-4 mb-0">
+            Hesabınız yok mu? <a href="/register" class="auth-link">Yeni Hesap Oluştur</a>
+        </p>
     </div>
 </div>
 
 <script>
+    const ALL_EXPERTISES = [
+        "İş Hukuku", "Tüketici Hukuku", "Aile Hukuku",
+        "Ceza Hukuku", "Bilişim Hukuku", "Miras Hukuku"
+    ];
+
+    function showError(msg) {
+        document.getElementById("errorText").innerText = msg;
+        document.getElementById("errorMessage").classList.remove("d-none");
+    }
+
+    function saveTokenAndRedirect(token) {
+        document.cookie = "jwt_token=" + token + "; path=/; max-age=86400; SameSite=Strict";
+        window.location.href = "/dashboard";
+    }
+
     document.getElementById("loginForm").addEventListener("submit", async function(event) {
         event.preventDefault();
-        const email = document.getElementById("email").value;
+        document.getElementById("errorMessage").classList.add("d-none");
+
+        const email = document.getElementById("email").value.trim();
         const password = document.getElementById("password").value;
-        const errorDiv = document.getElementById("errorMessage");
 
         try {
             const response = await fetch('/api/v1/auth/authenticate', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ email: email, password: password })
+                body: JSON.stringify({ email, password })
             });
 
             if (response.ok) {
                 const data = await response.json();
-                document.cookie = "jwt_token=" + data.token + "; path=/; max-age=86400; SameSite=Strict";
-                window.location.href = "/dashboard";
+                saveTokenAndRedirect(data.token);
             } else {
-                errorDiv.classList.remove("d-none");
+                showError("E-posta veya şifre hatalı.");
             }
         } catch (error) {
-            document.getElementById("errorText").innerText = "Sunucu bağlantı hatası.";
-            errorDiv.classList.remove("d-none");
+            showError("Sunucuya bağlanılamadı.");
         }
     });
+
+    async function demoLogin(role) {
+        document.getElementById("errorMessage").classList.add("d-none");
+        const isLawyer = role === "ROLE_LAWYER";
+        const btn = document.getElementById(isLawyer ? "btnDemoLawyer" : "btnDemoClient");
+        const originalHtml = btn.innerHTML;
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin me-1"></i> Hazırlanıyor...';
+
+        const demoUser = isLawyer ? {
+            firstName: "Demo",
+            lastName: "Avukat",
+            email: "demo.avukat@legalmatch.com",
+            password: "DemoPassword123",
+            role: "ROLE_LAWYER",
+            barRegistrationNumber: "34-99001"
+        } : {
+            firstName: "Demo",
+            lastName: "Vatandaş",
+            email: "demo.vatandas@legalmatch.com",
+            password: "DemoPassword123",
+            role: "ROLE_CLIENT"
+        };
+
+        try {
+            // 1. Önce mevcut demo hesabıyla giriş dene
+            let res = await fetch('/api/v1/auth/authenticate', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ email: demoUser.email, password: demoUser.password })
+            });
+
+            // 2. Hesap henüz yoksa otomatik oluştur
+            let isNewlyCreated = false;
+            if (!res.ok) {
+                res = await fetch('/api/v1/auth/register', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(demoUser)
+                });
+                isNewlyCreated = res.ok;
+            }
+
+            if (res.ok) {
+                const data = await res.json();
+                const token = data.token;
+
+                // Yeni oluşturulan demo avukata tüm uzmanlık alanlarını otomatik tanımla
+                if (isLawyer && isNewlyCreated) {
+                    await fetch('/api/v1/lawyers/expertises', {
+                        method: 'PUT',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Authorization': 'Bearer ' + token
+                        },
+                        body: JSON.stringify({ expertiseNames: ALL_EXPERTISES })
+                    });
+                    localStorage.setItem(`expertises_${demoUser.email}`, JSON.stringify(ALL_EXPERTISES));
+                }
+
+                saveTokenAndRedirect(token);
+            } else {
+                showError("Demo hesabı başlatılamadı. Backend loglarını kontrol edin.");
+            }
+        } catch (err) {
+            showError("Sunucu bağlantı hatası.");
+        } finally {
+            btn.disabled = false;
+            btn.innerHTML = originalHtml;
+        }
+    }
 </script>
 </body>
 </html>

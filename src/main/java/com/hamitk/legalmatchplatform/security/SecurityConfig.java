@@ -25,8 +25,8 @@ public class SecurityConfig {
         http
                 .csrf(csrf -> csrf.disable()) // REST API yapıyoruz, CSRF korumasına gerek yok
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/api/v1/auth/**", "/error", "/login", "/register", "/css/**", "/js/**").permitAll() // Sadece Kayıt Ol ve Giriş Yap uç noktalarına herkes girebilir
-                        .anyRequest().authenticated() // Kalan HER ŞEY için Token zorunlu
+                        .requestMatchers("/", "/api/v1/auth/**", "/error", "/login", "/register", "/css/**", "/js/**").permitAll()
+                        .anyRequest().authenticated()
                 )
                 .sessionManagement(session -> session
                         .sessionCreationPolicy(SessionCreationPolicy.STATELESS) // REST mimarisi Stateless (durumsuz) olmalıdır. Session tutmayız, her istekte token gelir.
