@@ -11,6 +11,7 @@ import com.hamitk.legalmatchplatform.repository.ExpertiseAreaRepository;
 import com.hamitk.legalmatchplatform.repository.TicketRepository;
 import com.hamitk.legalmatchplatform.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -61,9 +62,22 @@ public class TicketService {
                 .toList();
     }
 
+    private User requireVerifiedLawyer(User currentLawyer) {
+        if (currentLawyer == null) {
+            throw new AccessDeniedException("Kimlik doğrulaması gerekli.");
+        }
+        User lawyer = userRepository.findById(currentLawyer.getId())
+                .orElse(currentLawyer);
+        if (!Boolean.TRUE.equals(lawyer.getVerified())) {
+            throw new AccessDeniedException("Avukat hesabınız henüz doğrulanmamış.");
+        }
+        return lawyer;
+    }
+
     // 1. AVUKAT UZMANLIK ALANLARINI GÜNCELLEME
     @Transactional
     public Set<String> updateLawyerExpertises(Set<String> expertiseNames, User currentLawyer) {
+        requireVerifiedLawyer(currentLawyer);
         User lawyer = userRepository.findById(currentLawyer.getId())
                 .orElseThrow(() -> new RuntimeException("Avukat bulunamadı"));
 
@@ -85,6 +99,7 @@ public class TicketService {
     // 2. AVUKATIN UZMANLIĞINA UYGUN AÇIK TALEPLERİ (HAVUZU) GETİRME
     @Transactional(readOnly = true)
     public List<TicketResponse> getMatchingTicketsForLawyer(User currentLawyer) {
+        requireVerifiedLawyer(currentLawyer);
         User lawyer = userRepository.findById(currentLawyer.getId())
                 .orElseThrow(() -> new RuntimeException("Avukat bulunamadı"));
 
@@ -103,6 +118,7 @@ public class TicketService {
     // 3. AVUKATIN TALEBİ ÜSTLENMESİ (ACCEPT TICKET)
     @Transactional
     public TicketResponse acceptTicket(Long ticketId, User currentLawyer) {
+        requireVerifiedLawyer(currentLawyer);
         User lawyer = userRepository.findById(currentLawyer.getId())
                 .orElseThrow(() -> new RuntimeException("Avukat bulunamadı"));
 
@@ -127,6 +143,7 @@ public class TicketService {
     // 4. AVUKATIN KENDİ ÜSTLENDİĞİ DAVALARI GÖRMESİ
     @Transactional(readOnly = true)
     public List<TicketResponse> getMyAssignedTickets(User currentLawyer) {
+        requireVerifiedLawyer(currentLawyer);
         return ticketRepository.findByAssignedLawyerIdOrderByCreatedAtDesc(currentLawyer.getId())
                 .stream()
                 .map(this::mapToResponse)
@@ -136,6 +153,7 @@ public class TicketService {
     // 5. AVUKATIN DAVAYI SONUÇLANDIRIP KAPATMASI
     @Transactional
     public TicketResponse closeTicket(Long ticketId, User currentLawyer) {
+        requireVerifiedLawyer(currentLawyer);
         Ticket ticket = ticketRepository.findById(ticketId)
                 .orElseThrow(() -> new RuntimeException("Talep bulunamadı."));
 

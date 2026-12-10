@@ -60,6 +60,7 @@ class TicketServiceTest {
         mockLawyer = User.builder()
                 .id(2L)
                 .firstName("Avukat")
+                .verified(true)
                 .expertiseAreas(Set.of(mockExpertise)) // Avukatın uzmanlığı İş Hukuku
                 .build();
 

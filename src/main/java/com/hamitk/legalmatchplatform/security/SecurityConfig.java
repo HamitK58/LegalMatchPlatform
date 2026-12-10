@@ -1,8 +1,12 @@
 package com.hamitk.legalmatchplatform.security;
 
+import com.hamitk.legalmatchplatform.dto.ErrorResponse;
+import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.security.authentication.AuthenticationProvider;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -10,6 +14,10 @@ import org.springframework.security.config.annotation.web.configuration.EnableWe
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import tools.jackson.databind.ObjectMapper;
+
+import java.nio.charset.StandardCharsets;
+import java.time.LocalDateTime;
 
 @Configuration
 @EnableWebSecurity
@@ -19,6 +27,7 @@ public class SecurityConfig {
 
     private final JwtAuthenticationFilter jwtAuthFilter;
     private final AuthenticationProvider authenticationProvider;
+    private final ObjectMapper objectMapper = new ObjectMapper();
 
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
@@ -27,6 +36,44 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/", "/api/v1/auth/**", "/error", "/login", "/register", "/css/**", "/js/**").permitAll()
                         .anyRequest().authenticated()
+                )
+                .exceptionHandling(exception -> exception
+                        .authenticationEntryPoint((request, response, authException) -> {
+                            String uri = request.getRequestURI();
+                            if (uri != null && uri.startsWith("/api/")) {
+                                response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+                                response.setContentType(MediaType.APPLICATION_JSON_VALUE);
+                                response.setCharacterEncoding(StandardCharsets.UTF_8.name());
+                                ErrorResponse errorBody = ErrorResponse.builder()
+                                        .timestamp(LocalDateTime.now())
+                                        .status(HttpStatus.UNAUTHORIZED.value())
+                                        .error("Unauthorized")
+                                        .message("Kimlik doğrulaması gerekli veya oturum süreniz dolmuş.")
+                                        .path(uri)
+                                        .build();
+                                response.getWriter().write(objectMapper.writeValueAsString(errorBody));
+                            } else {
+                                response.sendRedirect("/login");
+                            }
+                        })
+                        .accessDeniedHandler((request, response, accessDeniedException) -> {
+                            String uri = request.getRequestURI();
+                            if (uri != null && uri.startsWith("/api/")) {
+                                response.setStatus(HttpServletResponse.SC_FORBIDDEN);
+                                response.setContentType(MediaType.APPLICATION_JSON_VALUE);
+                                response.setCharacterEncoding(StandardCharsets.UTF_8.name());
+                                ErrorResponse errorBody = ErrorResponse.builder()
+                                        .timestamp(LocalDateTime.now())
+                                        .status(HttpStatus.FORBIDDEN.value())
+                                        .error("Forbidden")
+                                        .message("Bu kaynağa erişim yetkiniz bulunmamaktadır.")
+                                        .path(uri)
+                                        .build();
+                                response.getWriter().write(objectMapper.writeValueAsString(errorBody));
+                            } else {
+                                response.sendRedirect("/dashboard");
+                            }
+                        })
                 )
                 .sessionManagement(session -> session
                         .sessionCreationPolicy(SessionCreationPolicy.STATELESS) // REST mimarisi Stateless (durumsuz) olmalıdır. Session tutmayız, her istekte token gelir.

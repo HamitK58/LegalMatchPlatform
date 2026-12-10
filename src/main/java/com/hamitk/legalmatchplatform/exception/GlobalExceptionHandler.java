@@ -41,17 +41,21 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
     }
 
-    // 2. Rol ve Yetki İhlalleri (@PreAuthorize / BFLA) -> 403 FORBIDDEN
+    // 2. Rol ve Yetki İhlalleri (@PreAuthorize / BFLA / Doğrulanmamış Avukat) -> 403 FORBIDDEN
     @ExceptionHandler(AccessDeniedException.class)
     public ResponseEntity<ErrorResponse> handleAccessDeniedException(
             AccessDeniedException ex,
             HttpServletRequest request
     ) {
+        String message = (ex.getMessage() != null && !ex.getMessage().equalsIgnoreCase("Access Denied"))
+                ? ex.getMessage()
+                : "Bu işlemi gerçekleştirmek için yetkiniz (rolünüz) bulunmamaktadır.";
+
         ErrorResponse response = ErrorResponse.builder()
                 .timestamp(LocalDateTime.now())
                 .status(HttpStatus.FORBIDDEN.value())
                 .error("Forbidden")
-                .message("Bu işlemi gerçekleştirmek için yetkiniz (rolünüz) bulunmamaktadır.")
+                .message(message)
                 .path(request.getRequestURI())
                 .build();
 

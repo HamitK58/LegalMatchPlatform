@@ -47,6 +47,10 @@ public class User implements UserDetails {
     private Double meritScore = 0.0;
     private String barRegistrationNumber;
 
+    @Builder.Default
+    @Column(columnDefinition = "boolean default false")
+    private Boolean verified = false;
+
     @ManyToMany(fetch = FetchType.LAZY)
     @JoinTable(
             name = "lawyer_expertises",

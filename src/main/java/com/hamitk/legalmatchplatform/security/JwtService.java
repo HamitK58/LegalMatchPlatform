@@ -1,9 +1,11 @@
 package com.hamitk.legalmatchplatform.security;
 
+import com.hamitk.legalmatchplatform.entity.User;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.io.Decoders;
 import io.jsonwebtoken.security.Keys;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Service;
 
@@ -16,8 +18,11 @@ import java.util.function.Function;
 @Service
 public class JwtService {
 
-    // Tokenlarımızı şifrelemek için 256 bitlik Base64 formatında gizli anahtar (Gerçek projelerde application.properties içinde tutulur)
-    private static final String SECRET_KEY = "404E635266556A586E3272357538782F413F4428472B4B6250645367566B5970";
+    @Value("${jwt.secret}")
+    private String secretKey;
+
+    @Value("${jwt.expiration:86400000}")
+    private long jwtExpiration;
 
     // 1. Token'ın içinden kullanıcı adını (bize göre email) çıkaran metod
     public String extractUsername(String token) {
@@ -30,11 +35,18 @@ public class JwtService {
     }
 
     public String generateToken(Map<String, Object> extraClaims, UserDetails userDetails) {
+        Map<String, Object> claims = new HashMap<>(extraClaims);
+        if (userDetails instanceof User user) {
+            if (user.getRole() != null) {
+                claims.put("role", user.getRole().name());
+            }
+            claims.put("verified", Boolean.TRUE.equals(user.getVerified()));
+        }
         return Jwts.builder()
-                .claims(extraClaims)
+                .claims(claims)
                 .subject(userDetails.getUsername())
                 .issuedAt(new Date(System.currentTimeMillis()))
-                .expiration(new Date(System.currentTimeMillis() + 1000 * 60 * 60 * 24)) // 24 Saat geçerlilik
+                .expiration(new Date(System.currentTimeMillis() + jwtExpiration))
                 .signWith(getSignInKey(), Jwts.SIG.HS256)
                 .compact();
     }
@@ -66,9 +78,9 @@ public class JwtService {
                 .getPayload();
     }
 
-    // SECRET_KEY'i byte dizisine çevirip şifreleme algoritmasına (HMAC SHA) veriyoruz
+    // secretKey'i byte dizisine çevirip şifreleme algoritmasına (HMAC SHA) veriyoruz
     private SecretKey getSignInKey() {
-        byte[] keyBytes = Decoders.BASE64.decode(SECRET_KEY);
+        byte[] keyBytes = Decoders.BASE64.decode(secretKey);
         return Keys.hmacShaKeyFor(keyBytes);
     }
 }

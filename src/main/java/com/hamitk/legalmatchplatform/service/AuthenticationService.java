@@ -4,6 +4,7 @@ import com.hamitk.legalmatchplatform.dto.AuthenticationRequest;
 import com.hamitk.legalmatchplatform.dto.AuthenticationResponse;
 import com.hamitk.legalmatchplatform.dto.RegisterRequest;
 import com.hamitk.legalmatchplatform.entity.User;
+import com.hamitk.legalmatchplatform.enums.UserRole;
 import com.hamitk.legalmatchplatform.repository.UserRepository;
 import com.hamitk.legalmatchplatform.security.JwtService;
 import lombok.RequiredArgsConstructor;
@@ -22,6 +23,11 @@ public class AuthenticationService {
     private final AuthenticationManager authenticationManager;
 
     public AuthenticationResponse register(RegisterRequest request) {
+        boolean isLawyer = request.getRole() == UserRole.ROLE_LAWYER;
+        if (isLawyer && (request.getBarRegistrationNumber() == null || request.getBarRegistrationNumber().isBlank())) {
+            throw new IllegalArgumentException("Avukat kaydı için baro sicil numarası zorunludur.");
+        }
+
         // DTO'dan gelen verilerle veritabanına kaydedilecek User nesnesini oluştur
         var user = User.builder()
                 .firstName(request.getFirstName())
@@ -29,7 +35,8 @@ public class AuthenticationService {
                 .email(request.getEmail())
                 .password(passwordEncoder.encode(request.getPassword())) // Şifreyi açık metin kaydetmiyoruz, Hashliyoruz!
                 .role(request.getRole())
-                .barRegistrationNumber(request.getBarRegistrationNumber())
+                .barRegistrationNumber(isLawyer ? request.getBarRegistrationNumber().trim() : request.getBarRegistrationNumber())
+                .verified(!isLawyer)
                 .build();
 
         repository.save(user); // Veritabanına kaydet
