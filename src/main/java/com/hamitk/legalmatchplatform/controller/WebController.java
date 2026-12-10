@@ -1,12 +1,17 @@
 package com.hamitk.legalmatchplatform.controller;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 
 @Controller
 public class WebController {
+
+    @Value("${app.demo.enabled:false}")
+    private boolean demoEnabled;
 
     @GetMapping("/")
     public String home(Authentication authentication) {
@@ -19,7 +24,8 @@ public class WebController {
     }
 
     @GetMapping("/login")
-    public String loginPage() {
+    public String loginPage(Model model) {
+        model.addAttribute("demoEnabled", demoEnabled);
         return "login";
     }
 

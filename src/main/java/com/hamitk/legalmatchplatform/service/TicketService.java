@@ -112,6 +112,19 @@ public class TicketService {
         return lawyer;
     }
 
+    // 0. AVUKATIN MEVCUT UZMANLIK ALANLARINI GETİRME
+    @Transactional(readOnly = true)
+    public List<String> getLawyerExpertises(User currentLawyer) {
+        User lawyer = requireVerifiedLawyer(currentLawyer);
+        if (lawyer.getExpertiseAreas() == null || lawyer.getExpertiseAreas().isEmpty()) {
+            return Collections.emptyList();
+        }
+        return lawyer.getExpertiseAreas().stream()
+                .map(ExpertiseArea::getName)
+                .sorted()
+                .toList();
+    }
+
     // 1. AVUKAT UZMANLIK ALANLARINI GÜNCELLEME
     @Transactional
     public Set<String> updateLawyerExpertises(Set<String> expertiseNames, User currentLawyer) {

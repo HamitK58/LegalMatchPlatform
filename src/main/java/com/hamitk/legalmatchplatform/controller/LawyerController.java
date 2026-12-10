@@ -23,6 +23,14 @@ public class LawyerController {
 
     private final TicketService ticketService;
 
+    // 0. Avukatın mevcut uzmanlık alanlarını görüntülemesi
+    @GetMapping("/expertises")
+    public ResponseEntity<List<String>> getExpertises(
+            @AuthenticationPrincipal User currentLawyer
+    ) {
+        return ResponseEntity.ok(ticketService.getLawyerExpertises(currentLawyer));
+    }
+
     // 1. Avukatın uzmanlık alanlarını belirlemesi (Örn: ["İş Hukuku", "Ceza Hukuku"])
     @PutMapping("/expertises")
     public ResponseEntity<Set<String>> updateExpertises(

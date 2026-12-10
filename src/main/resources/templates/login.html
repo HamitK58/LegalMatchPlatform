@@ -146,18 +146,20 @@
             </button>
         </form>
 
-        <!-- Tek Tıkla Demo Girişi -->
-        <div class="divider"><span>HIZLI DEMO GİRİŞİ</span></div>
-        <div class="row g-2">
-            <div class="col-6">
-                <button type="button" class="btn btn-demo w-100" id="btnDemoClient" onclick="demoLogin('ROLE_CLIENT')">
-                    <i class="fa-regular fa-user me-1"></i> Demo Vatandaş
-                </button>
-            </div>
-            <div class="col-6">
-                <button type="button" class="btn btn-demo w-100" id="btnDemoLawyer" onclick="demoLogin('ROLE_LAWYER')">
-                    <i class="fa-solid fa-gavel me-1"></i> Demo Avukat
-                </button>
+        <!-- Tek Tıkla Demo Girişi (Sadece Dev Ortamında Render Edilir) -->
+        <div th:if="${demoEnabled}">
+            <div class="divider"><span>HIZLI DEMO GİRİŞİ</span></div>
+            <div class="row g-2">
+                <div class="col-6">
+                    <button type="button" class="btn btn-demo w-100" id="btnDemoClient" onclick="demoLogin('ROLE_CLIENT')">
+                        <i class="fa-regular fa-user me-1"></i> Demo Vatandaş
+                    </button>
+                </div>
+                <div class="col-6">
+                    <button type="button" class="btn btn-demo w-100" id="btnDemoLawyer" onclick="demoLogin('ROLE_LAWYER')">
+                        <i class="fa-solid fa-gavel me-1"></i> Demo Avukat
+                    </button>
+                </div>
             </div>
         </div>
 
@@ -168,19 +170,9 @@
 </div>
 
 <script>
-    const ALL_EXPERTISES = [
-        "İş Hukuku", "Tüketici Hukuku", "Aile Hukuku",
-        "Ceza Hukuku", "Bilişim Hukuku", "Miras Hukuku"
-    ];
-
     function showError(msg) {
-        document.getElementById("errorText").innerText = msg;
+        document.getElementById("errorText").textContent = msg;
         document.getElementById("errorMessage").classList.remove("d-none");
-    }
-
-    function saveTokenAndRedirect(token) {
-        document.cookie = "jwt_token=" + token + "; path=/; max-age=86400; SameSite=Strict";
-        window.location.href = "/dashboard";
     }
 
     document.getElementById("loginForm").addEventListener("submit", async function(event) {
@@ -198,8 +190,7 @@
             });
 
             if (response.ok) {
-                const data = await response.json();
-                saveTokenAndRedirect(data.token);
+                window.location.href = "/dashboard";
             } else {
                 showError("E-posta veya şifre hatalı.");
             }
@@ -207,6 +198,13 @@
             showError("Sunucuya bağlanılamadı.");
         }
     });
+</script>
+
+<script th:if="${demoEnabled}">
+    const ALL_EXPERTISES = [
+        "İş Hukuku", "Tüketici Hukuku", "Aile Hukuku",
+        "Ceza Hukuku", "Bilişim Hukuku", "Miras Hukuku"
+    ];
 
     async function demoLogin(role) {
         document.getElementById("errorMessage").classList.add("d-none");
@@ -232,14 +230,12 @@
         };
 
         try {
-            // 1. Önce mevcut demo hesabıyla giriş dene
             let res = await fetch('/api/v1/auth/authenticate', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ email: demoUser.email, password: demoUser.password })
             });
 
-            // 2. Hesap henüz yoksa otomatik oluştur
             let isNewlyCreated = false;
             if (!res.ok) {
                 res = await fetch('/api/v1/auth/register', {
@@ -251,23 +247,14 @@
             }
 
             if (res.ok) {
-                const data = await res.json();
-                const token = data.token;
-
-                // Yeni oluşturulan demo avukata tüm uzmanlık alanlarını otomatik tanımla
                 if (isLawyer && isNewlyCreated) {
                     await fetch('/api/v1/lawyers/expertises', {
                         method: 'PUT',
-                        headers: {
-                            'Content-Type': 'application/json',
-                            'Authorization': 'Bearer ' + token
-                        },
+                        headers: { 'Content-Type': 'application/json' },
                         body: JSON.stringify({ expertiseNames: ALL_EXPERTISES })
                     });
-                    localStorage.setItem(`expertises_${demoUser.email}`, JSON.stringify(ALL_EXPERTISES));
                 }
-
-                saveTokenAndRedirect(token);
+                window.location.href = "/dashboard";
             } else {
                 showError("Demo hesabı başlatılamadı. Backend loglarını kontrol edin.");
             }

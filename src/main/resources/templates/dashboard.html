@@ -474,7 +474,7 @@
                 <span class="user-name" id="userEmailDisplay">Kullanıcı</span>
                 <span class="user-role" id="userRoleDisplay">Yükleniyor...</span>
             </div>
-            <a href="#" onclick="logout()" class="ms-auto text-muted" title="Çıkış Yap">
+            <a href="#" onclick="logout(event)" class="ms-auto text-muted" title="Çıkış Yap">
                 <i class="fa-solid fa-arrow-right-from-bracket"></i>
             </a>
         </div>
@@ -506,6 +506,7 @@
                 <option value="Ceza Hukuku">Ceza Hukuku</option>
                 <option value="Bilişim Hukuku">Bilişim Hukuku</option>
                 <option value="Miras Hukuku">Miras Hukuku</option>
+                <option value="Genel Hukuk">Genel Hukuk</option>
             </select>
         </div>
 
@@ -515,6 +516,21 @@
     </div>
 
     <h3 class="fw-bold mb-4" id="pageTitle">Kontrol Paneli</h3>
+
+    <!-- 0) DOĞRULANMAMIŞ AVUKAT BİLGİLENDİRME KARTI -->
+    <div id="unverifiedLawyerPanel" class="d-none">
+        <div class="surface-card border-warning" style="border-left: 4px solid #f59e0b;">
+            <div class="d-flex align-items-start gap-3">
+                <div class="rounded-circle d-flex align-items-center justify-content-center" style="width: 44px; height: 44px; min-width: 44px; background: #fef3c7; color: #d97706;">
+                    <i class="fa-solid fa-hourglass-half fs-5"></i>
+                </div>
+                <div>
+                    <h5 class="fw-bold mb-1">Baro Doğrulaması Bekleniyor</h5>
+                    <p class="text-muted mb-0">Avukat hesabınız baro onayı bekliyor. Onaylandıktan sonra dava havuzuna erişebilirsiniz.</p>
+                </div>
+            </div>
+        </div>
+    </div>
 
     <!-- 1) VATANDAŞ LİSTE PANELİ -->
     <div id="clientPanel" class="d-none kanban-board">
@@ -627,6 +643,7 @@
                 <label class="expertise-option"><input type="checkbox" class="form-check-input m-0" value="Ceza Hukuku"><span>Ceza Hukuku</span></label>
                 <label class="expertise-option"><input type="checkbox" class="form-check-input m-0" value="Bilişim Hukuku"><span>Bilişim Hukuku</span></label>
                 <label class="expertise-option"><input type="checkbox" class="form-check-input m-0" value="Miras Hukuku"><span>Miras Hukuku</span></label>
+                <label class="expertise-option"><input type="checkbox" class="form-check-input m-0" value="Genel Hukuk"><span>Genel Hukuk</span></label>
             </div>
 
             <button class="btn-primary-custom" id="btnSaveExpertises" onclick="saveExpertises()">
@@ -680,6 +697,7 @@
 <script>
     // --- UYGULAMA DURUMU (STATE) ---
     let isCurrentUserLawyer = false;
+    let isCurrentLawyerVerified = true;
     let currentUserEmail = "";
     let currentSection = "overview"; // overview | pool | calendar | settings
     let currentView = "list";        // list | kanban
@@ -689,68 +707,82 @@
     let lawyerAssignedTickets = [];
     const ticketsStore = {};
 
-    // --- TEMEL YARDIMCILAR ---
-    function getCookie(name) {
-        const value = `; ${document.cookie}`;
-        const parts = value.split(`; ${name}=`);
-        if (parts.length === 2) return parts.pop().split(';').shift();
-        return null;
-    }
-
-    function parseJwt(token) {
-        try {
-            const base64Url = token.split('.')[1];
-            const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
-            return JSON.parse(decodeURIComponent(atob(base64).split('').map(c => '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2)).join('')));
-        } catch (e) { return null; }
+    // --- TEMEL YARDIMCILAR (XSS KORUMASI DAHİL) ---
+    function escapeHtml(str) {
+        if (str === null || str === undefined) return '';
+        return String(str)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
     }
 
     function formatDate(dateString) {
         if (!dateString) return 'Bilinmiyor';
         const date = new Date(dateString);
+        if (Number.isNaN(date.getTime())) return 'Bilinmiyor';
         return date.toLocaleDateString('tr-TR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
     }
 
-    function logout() {
-        document.cookie = "jwt_token=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;";
-        window.location.href = "/login";
-    }
-
-    const token = getCookie("jwt_token");
-    if (!token) {
-        window.location.href = "/login";
-    } else {
-        const decoded = parseJwt(token);
-        currentUserEmail = decoded.sub;
-        document.getElementById("userEmailDisplay").innerText = currentUserEmail.split('@')[0];
-        document.getElementById("avatarInitials").innerText = currentUserEmail.charAt(0).toUpperCase();
-        document.getElementById("settingsEmail").innerText = currentUserEmail;
-        initializeDashboard();
-    }
-
-    // --- ROL TESPİTİ ---
-    async function initializeDashboard() {
-        const roleTest = await fetch('/api/v1/lawyers/matching-tickets', {
-            headers: { 'Authorization': 'Bearer ' + token }
-        });
-
-        if (roleTest.status === 403) {
-            isCurrentUserLawyer = false;
-            document.getElementById("btnNewTicket").classList.remove("d-none");
-            document.getElementById("userRoleDisplay").innerText = "Müvekkil / Vatandaş";
-            document.getElementById("settingsRole").innerText = "Müvekkil / Vatandaş (ROLE_CLIENT)";
-            await loadClientDashboard();
-        } else if (roleTest.ok) {
-            isCurrentUserLawyer = true;
-            document.getElementById("menu-pool").classList.remove("d-none");
-            document.getElementById("lawyerExpertiseSettings").classList.remove("d-none");
-            document.getElementById("userRoleDisplay").innerText = "Avukat";
-            document.getElementById("settingsRole").innerText = "Avukat (ROLE_LAWYER)";
-            restoreSavedExpertises();
-            await loadLawyerDashboard();
+    window.logout = async function(event) {
+        if (event) event.preventDefault();
+        try {
+            await fetch('/api/v1/auth/logout', { method: 'POST' });
+        } catch (e) {
+            // Ağ hatası durumunda da giriş ekranına dön
         }
-        renderActiveSection();
+        window.location.href = "/login";
+    };
+
+    // --- ROL VE KULLANICI TESPİTİ (/api/v1/users/me) ---
+    async function initializeDashboard() {
+        try {
+            const meResponse = await fetch('/api/v1/users/me');
+            if (meResponse.status === 401 || !meResponse.ok) {
+                window.location.href = "/login";
+                return;
+            }
+
+            const me = await meResponse.json();
+            currentUserEmail = me.email || "";
+            const fullName = [me.firstName, me.lastName].filter(Boolean).join(" ").trim();
+            const displayLabel = fullName || (currentUserEmail.split('@')[0]) || "Kullanıcı";
+
+            document.getElementById("userEmailDisplay").textContent = displayLabel;
+            document.getElementById("avatarInitials").textContent = displayLabel.charAt(0).toUpperCase();
+            document.getElementById("settingsEmail").textContent = currentUserEmail;
+
+            if (me.role === "ROLE_LAWYER") {
+                isCurrentUserLawyer = true;
+                isCurrentLawyerVerified = Boolean(me.verified);
+
+                if (!isCurrentLawyerVerified) {
+                    document.getElementById("userRoleDisplay").textContent = "Avukat (Onay Bekliyor)";
+                    document.getElementById("settingsRole").textContent = "Avukat (ROLE_LAWYER - Onay Bekliyor)";
+                } else {
+                    document.getElementById("menu-pool").classList.remove("d-none");
+                    document.getElementById("lawyerExpertiseSettings").classList.remove("d-none");
+                    document.getElementById("userRoleDisplay").textContent = "Avukat";
+                    document.getElementById("settingsRole").textContent = "Avukat (ROLE_LAWYER)";
+                    await Promise.all([loadLawyerExpertises(), loadLawyerDashboard()]);
+                }
+            } else {
+                isCurrentUserLawyer = false;
+                isCurrentLawyerVerified = true;
+                document.getElementById("btnNewTicket").classList.remove("d-none");
+                document.getElementById("userRoleDisplay").textContent = "Müvekkil / Vatandaş";
+                document.getElementById("settingsRole").textContent = "Müvekkil / Vatandaş (ROLE_CLIENT)";
+                await loadClientDashboard();
+            }
+
+            renderActiveSection();
+        } catch (e) {
+            window.location.href = "/login";
+        }
     }
+
+    initializeDashboard();
 
     // --- NAVİGASYON & GÖRÜNÜM GEÇİŞLERİ ---
     window.switchSection = function(section) {
@@ -785,12 +817,20 @@
     }
 
     function hideAllPanels() {
-        ["clientPanel", "lawyerPanel", "kanbanPanel", "poolOnlyPanel", "calendarPanel", "settingsPanel"]
+        ["unverifiedLawyerPanel", "clientPanel", "lawyerPanel", "kanbanPanel", "poolOnlyPanel", "calendarPanel", "settingsPanel"]
             .forEach(id => document.getElementById(id).classList.add("d-none"));
     }
 
     function renderActiveSection() {
         hideAllPanels();
+
+        const isPendingLawyer = isCurrentUserLawyer && !isCurrentLawyerVerified;
+        if (isPendingLawyer && currentSection !== "settings") {
+            document.getElementById("topToolbar").classList.add("d-none");
+            document.getElementById("pageTitle").textContent = "Avukat Hesap Durumu";
+            document.getElementById("unverifiedLawyerPanel").classList.remove("d-none");
+            return;
+        }
 
         const showFilters = (currentSection === "overview" || currentSection === "pool");
         document.getElementById("topToolbar").classList.toggle("d-none", !showFilters && !(!isCurrentUserLawyer && currentSection === "calendar"));
@@ -799,7 +839,7 @@
         document.getElementById("categoryFilter").classList.toggle("d-none", !showFilters);
 
         if (currentSection === "overview") {
-            document.getElementById("pageTitle").innerText = isCurrentUserLawyer ? "Gelen Kutusu & Havuz" : "Dosyalarım";
+            document.getElementById("pageTitle").textContent = isCurrentUserLawyer ? "Gelen Kutusu & Havuz" : "Dosyalarım";
             if (currentView === "kanban") {
                 document.getElementById("kanbanPanel").classList.remove("d-none");
                 renderKanban();
@@ -811,58 +851,62 @@
                 renderClientList();
             }
         } else if (currentSection === "pool" && isCurrentUserLawyer) {
-            document.getElementById("pageTitle").innerText = "Eşleşme Havuzu";
+            document.getElementById("pageTitle").textContent = "Eşleşme Havuzu";
             document.getElementById("poolOnlyPanel").classList.remove("d-none");
             renderPoolOnly();
         } else if (currentSection === "calendar") {
-            document.getElementById("pageTitle").innerText = "Takvim & Zaman Çizelgesi";
+            document.getElementById("pageTitle").textContent = "Takvim & Zaman Çizelgesi";
             document.getElementById("calendarPanel").classList.remove("d-none");
             renderCalendar();
         } else if (currentSection === "settings") {
-            document.getElementById("pageTitle").innerText = "Sistem Ayarları";
+            document.getElementById("pageTitle").textContent = "Sistem Ayarları";
             document.getElementById("settingsPanel").classList.remove("d-none");
         }
     }
 
-    // --- KART ŞABLONLARI ---
+    // --- KART ŞABLONLARI (TÜM KULLANICI/API GİRDİLERİ ESCAPE EDİLİR) ---
     function registerTicket(t, isLawyerPool, isAssigned) {
-        ticketsStore[t.id] = { ticket: t, isLawyerPool, isAssigned };
+        const safeId = Number(t.id);
+        if (!Number.isNaN(safeId)) {
+            ticketsStore[safeId] = { ticket: t, isLawyerPool, isAssigned };
+        }
     }
 
     function buildTicketCard(t, isLawyerPool, isAssigned, compact = false) {
         registerTicket(t, isLawyerPool, isAssigned);
 
+        const safeId = Number(t.id) || 0;
         const statusBadgeClass = t.status === 'OPEN' ? 'badge-status-open' : (t.status === 'CLOSED' ? 'badge-status-closed' : 'badge-status-progress');
         const statusText = t.status === 'OPEN' ? 'Açık' : (t.status === 'CLOSED' ? 'Kapandı' : 'İşlemde');
 
         let actionButton = '';
         if (isLawyerPool) {
-            actionButton = `<button class="btn btn-sm btn-link text-primary p-0 text-decoration-none fw-bold" onclick="acceptTicket(${t.id}, event)"><i class="fa-solid fa-handshake me-1"></i>Üstlen</button>`;
+            actionButton = `<button class="btn btn-sm btn-link text-primary p-0 text-decoration-none fw-bold" onclick="acceptTicket(${safeId}, event)"><i class="fa-solid fa-handshake me-1"></i>Üstlen</button>`;
         } else if (isAssigned && t.status !== 'CLOSED') {
-            actionButton = `<button class="btn btn-sm btn-link text-danger p-0 text-decoration-none fw-bold" onclick="closeTicket(${t.id}, event)"><i class="fa-solid fa-lock me-1"></i>Kapat</button>`;
+            actionButton = `<button class="btn btn-sm btn-link text-danger p-0 text-decoration-none fw-bold" onclick="closeTicket(${safeId}, event)"><i class="fa-solid fa-lock me-1"></i>Kapat</button>`;
         }
 
         const aiBox = (!compact && t.aiSummary) ? `
             <div class="ai-analysis-box mb-3">
-                <div class="ai-analysis-title">AI Analizi & Kategori</div>
-                <div class="ai-analysis-content">${t.aiSummary}</div>
+                <div class="ai-analysis-title">AI Analizi &amp; Kategori</div>
+                <div class="ai-analysis-content">${escapeHtml(t.aiSummary)}</div>
             </div>
         ` : '';
 
         return `
-            <div class="ticket-card ${compact ? 'compact-card' : ''}" id="ticket-card-${t.id}" onclick="showTicketDetail(${t.id})">
+            <div class="ticket-card ${compact ? 'compact-card' : ''}" id="ticket-card-${safeId}" onclick="showTicketDetail(${safeId})">
                 <div class="ticket-header">
-                    <span class="client-name">${t.clientFullName || 'Bilinmiyor'}</span>
-                    <span class="ticket-id">#${t.id}</span>
+                    <span class="client-name">${escapeHtml(t.clientFullName || 'Bilinmiyor')}</span>
+                    <span class="ticket-id">#${safeId}</span>
                 </div>
-                <div class="ticket-title">${t.title}</div>
+                <div class="ticket-title">${escapeHtml(t.title || '')}</div>
                 <div class="ticket-badges">
-                    <span class="badge-custom badge-category">${t.categoryName || 'Kategorize Ediliyor'}</span>
+                    <span class="badge-custom badge-category">${escapeHtml(t.categoryName || 'Kategorize Ediliyor')}</span>
                     <span class="badge-custom ${statusBadgeClass}">${statusText}</span>
                 </div>
                 ${aiBox}
                 <div class="ticket-footer">
-                    <span><i class="fa-regular fa-clock me-1"></i>${formatDate(t.createdAt)}</span>
+                    <span><i class="fa-regular fa-clock me-1"></i>${escapeHtml(formatDate(t.createdAt))}</span>
                     ${actionButton}
                 </div>
             </div>
@@ -871,6 +915,7 @@
 
     function buildDetailHtml(entry) {
         const { ticket: t, isLawyerPool, isAssigned } = entry;
+        const safeId = Number(t.id) || 0;
         const statusBadgeClass = t.status === 'OPEN' ? 'badge-status-open' : (t.status === 'CLOSED' ? 'badge-status-closed' : 'badge-status-progress');
         const statusText = t.status === 'OPEN' ? 'Açık' : (t.status === 'CLOSED' ? 'Kapandı' : 'İşlemde');
         const initials = (t.clientFullName || 'M').charAt(0).toUpperCase();
@@ -878,44 +923,44 @@
         let footerActions = '';
         if (isLawyerPool) {
             footerActions = `
-                <button class="btn-primary-custom w-100 mt-4" onclick="acceptTicket(${t.id}, event)">
+                <button class="btn-primary-custom w-100 mt-4" onclick="acceptTicket(${safeId}, event)">
                     <i class="fa-solid fa-handshake me-2"></i>Bu Davayı Üstlen
                 </button>`;
         } else if (isAssigned && t.status !== 'CLOSED') {
             footerActions = `
-                <button class="btn btn-danger w-100 mt-4 rounded-3 fw-medium" onclick="closeTicket(${t.id}, event)">
+                <button class="btn btn-danger w-100 mt-4 rounded-3 fw-medium" onclick="closeTicket(${safeId}, event)">
                     <i class="fa-solid fa-lock me-2"></i>Süreci Tamamla ve Davayı Kapat
                 </button>`;
         }
 
         return `
             <div class="d-flex justify-content-between align-items-center mb-3">
-                <span class="text-muted fw-semibold small">TALEP #${t.id}</span>
+                <span class="text-muted fw-semibold small">TALEP #${safeId}</span>
                 <span class="badge-custom ${statusBadgeClass}">${statusText}</span>
             </div>
-            <h4 class="fw-bold mb-3">${t.title}</h4>
+            <h4 class="fw-bold mb-3">${escapeHtml(t.title || '')}</h4>
             <div class="detail-meta">
-                <div class="user-avatar">${initials}</div>
+                <div class="user-avatar">${escapeHtml(initials)}</div>
                 <div>
-                    <div class="fw-semibold small">${t.clientFullName || 'Müvekkil'}</div>
+                    <div class="fw-semibold small">${escapeHtml(t.clientFullName || 'Müvekkil')}</div>
                     <div class="text-muted" style="font-size: 0.78rem;">
-                        <i class="fa-regular fa-clock me-1"></i>${formatDate(t.createdAt)}
+                        <i class="fa-regular fa-clock me-1"></i>${escapeHtml(formatDate(t.createdAt))}
                     </div>
                 </div>
-                <span class="badge-custom badge-category ms-auto">${t.categoryName || 'Belirleniyor'}</span>
+                <span class="badge-custom badge-category ms-auto">${escapeHtml(t.categoryName || 'Belirleniyor')}</span>
             </div>
             <div class="ai-analysis-box mb-4 mt-0">
-                <div class="ai-analysis-title">Gemini AI Hukuki Analiz & Özet</div>
-                <div class="ai-analysis-content">${t.aiSummary || 'Yapay zeka analizi bulunmuyor.'}</div>
+                <div class="ai-analysis-title">Gemini AI Hukuki Analiz &amp; Özet</div>
+                <div class="ai-analysis-content">${escapeHtml(t.aiSummary || 'Yapay zeka analizi bulunmuyor.')}</div>
             </div>
             <div class="mb-3">
                 <div class="detail-section-label">Olay Örgüsü / Müvekkil Beyanı</div>
-                <div class="detail-description">${t.description || 'Bu talep için detaylı beyan metni dönülmedi.'}</div>
+                <div class="detail-description">${escapeHtml(t.description || 'Bu talep için detaylı beyan metni dönülmedi.')}</div>
             </div>
-            ${t.lawyerFullName ? `
+            ${t.assignedLawyerFullName ? `
                 <div class="mt-3 pt-3 border-top d-flex align-items-center justify-content-between small">
                     <span class="text-muted">Atanan Avukat:</span>
-                    <span class="fw-semibold text-dark"><i class="fa-solid fa-gavel text-primary me-1"></i>${t.lawyerFullName}</span>
+                    <span class="fw-semibold text-dark"><i class="fa-solid fa-gavel text-primary me-1"></i>${escapeHtml(t.assignedLawyerFullName)}</span>
                 </div>
             ` : ''}
             ${footerActions}
@@ -923,11 +968,12 @@
     }
 
     window.showTicketDetail = function(id) {
-        const entry = ticketsStore[id];
+        const safeId = Number(id);
+        const entry = ticketsStore[safeId];
         if (!entry) return;
 
         document.querySelectorAll('.ticket-card').forEach(el => el.classList.remove('active-card'));
-        const clickedCard = document.getElementById(`ticket-card-${id}`);
+        const clickedCard = document.getElementById(`ticket-card-${safeId}`);
         if (clickedCard) clickedCard.classList.add('active-card');
 
         const detailHtml = buildDetailHtml(entry);
@@ -944,15 +990,14 @@
     // --- RENDER FONKSİYONLARI ---
     function renderClientList() {
         const filtered = filterList(clientTickets);
-        document.getElementById("clientTicketCount").innerText = filtered.length;
+        document.getElementById("clientTicketCount").textContent = filtered.length;
         const container = document.getElementById("clientTicketsContainer");
-        container.innerHTML = "";
 
         if (filtered.length === 0) {
             container.innerHTML = `<div class="text-muted text-center mt-4">Gösterilecek talep bulunamadı.</div>`;
             return;
         }
-        filtered.forEach(t => container.innerHTML += buildTicketCard(t, false, false));
+        container.innerHTML = filtered.map(t => buildTicketCard(t, false, false)).join("");
         showTicketDetail(filtered[0].id);
     }
 
@@ -960,15 +1005,17 @@
         const filteredPool = filterList(lawyerPoolTickets);
         const filteredAssigned = filterList(lawyerAssignedTickets);
 
-        document.getElementById("poolCount").innerText = filteredPool.length;
+        document.getElementById("poolCount").textContent = filteredPool.length;
         const poolEl = document.getElementById("matchingTicketsContainer");
-        poolEl.innerHTML = filteredPool.length === 0 ? "<div class='text-muted mt-3'>Kriterlere uygun açık dava bulunamadı.</div>" : "";
-        filteredPool.forEach(t => poolEl.innerHTML += buildTicketCard(t, true, false));
+        poolEl.innerHTML = filteredPool.length === 0
+            ? "<div class='text-muted mt-3'>Kriterlere uygun açık dava bulunamadı.</div>"
+            : filteredPool.map(t => buildTicketCard(t, true, false)).join("");
 
-        document.getElementById("assignedCount").innerText = filteredAssigned.length;
+        document.getElementById("assignedCount").textContent = filteredAssigned.length;
         const assignedEl = document.getElementById("myAssignedTicketsContainer");
-        assignedEl.innerHTML = filteredAssigned.length === 0 ? "<div class='text-muted mt-3'>Aktif dosyanız yok.</div>" : "";
-        filteredAssigned.forEach(t => assignedEl.innerHTML += buildTicketCard(t, false, true));
+        assignedEl.innerHTML = filteredAssigned.length === 0
+            ? "<div class='text-muted mt-3'>Aktif dosyanız yok.</div>"
+            : filteredAssigned.map(t => buildTicketCard(t, false, true)).join("");
     }
 
     function renderKanban() {
@@ -986,14 +1033,15 @@
             closedItems = all.filter(t => t.status === 'CLOSED').map(t => ({ t, isPool: false, isAssigned: false }));
         }
 
-        document.getElementById("kanbanOpenCount").innerText = openItems.length;
-        document.getElementById("kanbanProgressCount").innerText = progressItems.length;
-        document.getElementById("kanbanClosedCount").innerText = closedItems.length;
+        document.getElementById("kanbanOpenCount").textContent = openItems.length;
+        document.getElementById("kanbanProgressCount").textContent = progressItems.length;
+        document.getElementById("kanbanClosedCount").textContent = closedItems.length;
 
         const fillCol = (elId, list) => {
             const el = document.getElementById(elId);
-            el.innerHTML = list.length === 0 ? "<div class='text-muted small text-center py-4'>Kayıt yok</div>" : "";
-            list.forEach(item => el.innerHTML += buildTicketCard(item.t, item.isPool, item.isAssigned, true));
+            el.innerHTML = list.length === 0
+                ? "<div class='text-muted small text-center py-4'>Kayıt yok</div>"
+                : list.map(item => buildTicketCard(item.t, item.isPool, item.isAssigned, true)).join("");
         };
 
         fillCol("kanbanOpenCol", openItems);
@@ -1003,12 +1051,11 @@
 
     function renderPoolOnly() {
         const filteredPool = filterList(lawyerPoolTickets);
-        document.getElementById("poolOnlyCount").innerText = `${filteredPool.length} Dava`;
+        document.getElementById("poolOnlyCount").textContent = `${filteredPool.length} Dava`;
         const container = document.getElementById("poolOnlyContainer");
-        container.innerHTML = filteredPool.length === 0 ? "<div class='col-12 text-muted'>Havuzda uygun dava bulunmuyor. Ayarlar'dan uzmanlık alanlarınızı genişletebilirsiniz.</div>" : "";
-        filteredPool.forEach(t => {
-            container.innerHTML += `<div class="col-md-6">${buildTicketCard(t, true, false)}</div>`;
-        });
+        container.innerHTML = filteredPool.length === 0
+            ? "<div class='col-12 text-muted'>Havuzda uygun dava bulunmuyor. Ayarlar'dan uzmanlık alanlarınızı genişletebilirsiniz.</div>"
+            : filteredPool.map(t => `<div class="col-md-6">${buildTicketCard(t, true, false)}</div>`).join("");
     }
 
     function renderCalendar() {
@@ -1021,7 +1068,7 @@
         }
 
         const sorted = Array.from(map.values()).sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
-        document.getElementById("calendarSummary").innerText = `Toplam ${sorted.length} dosya hareketi`;
+        document.getElementById("calendarSummary").textContent = `Toplam ${sorted.length} dosya hareketi`;
 
         const container = document.getElementById("calendarTimelineContainer");
         if (sorted.length === 0) {
@@ -1030,18 +1077,19 @@
         }
 
         container.innerHTML = sorted.map(t => {
+            const safeId = Number(t.id) || 0;
             const statusClass = t.status === 'OPEN' ? 'badge-status-open' : (t.status === 'CLOSED' ? 'badge-status-closed' : 'badge-status-progress');
             const statusText = t.status === 'OPEN' ? 'Açık' : (t.status === 'CLOSED' ? 'Kapandı' : 'İşlemde');
             return `
-                <div class="timeline-item" onclick="showTicketDetail(${t.id})">
+                <div class="timeline-item" onclick="showTicketDetail(${safeId})">
                     <div>
                         <div class="small text-muted mb-1">
-                            <i class="fa-regular fa-clock me-1"></i>${formatDate(t.createdAt)} · #${t.id} · ${t.clientFullName || 'Müvekkil'}
+                            <i class="fa-regular fa-clock me-1"></i>${escapeHtml(formatDate(t.createdAt))} · #${safeId} · ${escapeHtml(t.clientFullName || 'Müvekkil')}
                         </div>
-                        <div class="fw-semibold">${t.title}</div>
+                        <div class="fw-semibold">${escapeHtml(t.title || '')}</div>
                     </div>
                     <div class="d-flex align-items-center gap-2">
-                        <span class="badge-custom badge-category">${t.categoryName || 'Belirleniyor'}</span>
+                        <span class="badge-custom badge-category">${escapeHtml(t.categoryName || 'Belirleniyor')}</span>
                         <span class="badge-custom ${statusClass}">${statusText}</span>
                     </div>
                 </div>
@@ -1049,9 +1097,13 @@
         }).join("");
     }
 
-    // --- API İŞLEMLERİ ---
+    // --- API İŞLEMLERİ (HttpOnly Çerez Otomatik Gönderilir) ---
     async function loadClientDashboard() {
-        const response = await fetch('/api/v1/tickets/my-tickets', { headers: { 'Authorization': 'Bearer ' + token } });
+        const response = await fetch('/api/v1/tickets/my-tickets');
+        if (response.status === 401) {
+            window.location.href = "/login";
+            return;
+        }
         if (response.ok) {
             clientTickets = await response.json();
         }
@@ -1059,9 +1111,13 @@
 
     async function loadLawyerDashboard() {
         const [matchingRes, assignedRes] = await Promise.all([
-            fetch('/api/v1/lawyers/matching-tickets', { headers: { 'Authorization': 'Bearer ' + token } }),
-            fetch('/api/v1/lawyers/my-tickets', { headers: { 'Authorization': 'Bearer ' + token } })
+            fetch('/api/v1/lawyers/matching-tickets'),
+            fetch('/api/v1/lawyers/my-tickets')
         ]);
+        if (matchingRes.status === 401 || assignedRes.status === 401) {
+            window.location.href = "/login";
+            return;
+        }
         if (matchingRes.ok) lawyerPoolTickets = await matchingRes.json();
         if (assignedRes.ok) lawyerAssignedTickets = await assignedRes.json();
     }
@@ -1073,36 +1129,59 @@
         btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin me-2"></i>Analiz Ediliyor...';
         btn.disabled = true;
 
-        const response = await fetch('/api/v1/tickets', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
-            body: JSON.stringify({
-                title: document.getElementById("ticketTitle").value,
-                description: document.getElementById("ticketDesc").value
-            })
-        });
+        try {
+            const response = await fetch('/api/v1/tickets', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    title: document.getElementById("ticketTitle").value.trim(),
+                    description: document.getElementById("ticketDesc").value.trim()
+                })
+            });
 
-        if (response.ok) {
-            document.getElementById("createTicketForm").reset();
-            bootstrap.Modal.getInstance(document.getElementById('newTicketModal')).hide();
-            await loadClientDashboard();
-            renderActiveSection();
-        } else {
-            alert("Hata oluştu. Açıklama en az birkaç cümle olmalıdır.");
+            if (response.status === 401) {
+                window.location.href = "/login";
+                return;
+            }
+
+            if (response.ok) {
+                document.getElementById("createTicketForm").reset();
+                bootstrap.Modal.getInstance(document.getElementById('newTicketModal')).hide();
+                await loadClientDashboard();
+                renderActiveSection();
+            } else {
+                const errData = await response.json().catch(() => null);
+                const errMsg = (errData && errData.validationErrors)
+                    ? Object.values(errData.validationErrors)[0]
+                    : ((errData && errData.message) || "Hata oluştu. Lütfen başlık ve açıklamayı kontrol edin.");
+                alert(errMsg);
+            }
+        } finally {
+            btn.innerHTML = originalText;
+            btn.disabled = false;
         }
-        btn.innerHTML = originalText;
-        btn.disabled = false;
     });
 
     window.acceptTicket = async function(ticketId, event) {
         if (event) event.stopPropagation();
-        const response = await fetch(`/api/v1/lawyers/tickets/${ticketId}/accept`, {
-            method: 'POST',
-            headers: { 'Authorization': 'Bearer ' + token }
+        const safeId = Number(ticketId);
+        if (Number.isNaN(safeId)) return;
+
+        const response = await fetch(`/api/v1/lawyers/tickets/${safeId}/accept`, {
+            method: 'POST'
         });
+        if (response.status === 401) {
+            window.location.href = "/login";
+            return;
+        }
         if (response.ok) {
             const drawer = bootstrap.Offcanvas.getInstance(document.getElementById("ticketDetailDrawer"));
             if (drawer) drawer.hide();
+            await loadLawyerDashboard();
+            renderActiveSection();
+        } else {
+            const errData = await response.json().catch(() => null);
+            alert((errData && errData.message) || "Talep üstlenilemedi.");
             await loadLawyerDashboard();
             renderActiveSection();
         }
@@ -1110,25 +1189,37 @@
 
     window.closeTicket = async function(ticketId, event) {
         if (event) event.stopPropagation();
+        const safeId = Number(ticketId);
+        if (Number.isNaN(safeId)) return;
+
         if (confirm("Dosyayı kapatmak istediğinize emin misiniz?")) {
-            const response = await fetch(`/api/v1/lawyers/tickets/${ticketId}/close`, {
-                method: 'PATCH',
-                headers: { 'Authorization': 'Bearer ' + token }
+            const response = await fetch(`/api/v1/lawyers/tickets/${safeId}/close`, {
+                method: 'PATCH'
             });
+            if (response.status === 401) {
+                window.location.href = "/login";
+                return;
+            }
             if (response.ok) {
                 const drawer = bootstrap.Offcanvas.getInstance(document.getElementById("ticketDetailDrawer"));
                 if (drawer) drawer.hide();
                 await loadLawyerDashboard();
                 renderActiveSection();
+            } else {
+                const errData = await response.json().catch(() => null);
+                alert((errData && errData.message) || "Dosya kapatılamadı.");
             }
         }
     };
 
-    // --- AYARLAR: UZMANLIK ALANI YÖNETİMİ ---
-    function restoreSavedExpertises() {
-        const saved = JSON.parse(localStorage.getItem(`expertises_${currentUserEmail}`) || "[]");
+    // --- AYARLAR: UZMANLIK ALANI YÖNETİMİ (BACKEND TABANLI) ---
+    async function loadLawyerExpertises() {
+        const response = await fetch('/api/v1/lawyers/expertises');
+        if (!response.ok) return;
+        const expertises = await response.json();
+        const lowerSet = new Set((expertises || []).map(name => String(name).toLowerCase()));
         document.querySelectorAll('#expertiseCheckboxes input[type="checkbox"]').forEach(cb => {
-            cb.checked = saved.includes(cb.value);
+            cb.checked = lowerSet.has(cb.value.toLowerCase());
         });
     }
 
@@ -1141,25 +1232,39 @@
             .map(cb => cb.value);
 
         const alertBox = document.getElementById("expertiseAlert");
+        if (selected.length === 0) {
+            alertBox.className = "alert alert-warning rounded-3 py-2 px-3 small";
+            alertBox.textContent = "Lütfen en az bir uzmanlık alanı seçin.";
+            return;
+        }
+
         const btn = document.getElementById("btnSaveExpertises");
         btn.disabled = true;
 
-        const response = await fetch('/api/v1/lawyers/expertises', {
-            method: 'PUT',
-            headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
-            body: JSON.stringify({ expertiseNames: selected })
-        });
+        try {
+            const response = await fetch('/api/v1/lawyers/expertises', {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ expertiseNames: selected })
+            });
 
-        if (response.ok) {
-            localStorage.setItem(`expertises_${currentUserEmail}`, JSON.stringify(selected));
-            alertBox.className = "alert alert-success rounded-3 py-2 px-3 small";
-            alertBox.innerHTML = `<i class="fa-solid fa-check-circle me-2"></i>Uzmanlık alanlarınız güncellendi (${selected.length} alan). Havuz yenilendi!`;
-            await loadLawyerDashboard();
-        } else {
-            alertBox.className = "alert alert-danger rounded-3 py-2 px-3 small";
-            alertBox.innerText = "Uzmanlık alanları güncellenirken bir hata oluştu.";
+            if (response.status === 401) {
+                window.location.href = "/login";
+                return;
+            }
+
+            if (response.ok) {
+                alertBox.className = "alert alert-success rounded-3 py-2 px-3 small";
+                alertBox.innerHTML = `<i class="fa-solid fa-check-circle me-2"></i>Uzmanlık alanlarınız güncellendi (${Number(selected.length)} alan). Havuz yenilendi!`;
+                await Promise.all([loadLawyerExpertises(), loadLawyerDashboard()]);
+            } else {
+                const errData = await response.json().catch(() => null);
+                alertBox.className = "alert alert-danger rounded-3 py-2 px-3 small";
+                alertBox.textContent = (errData && errData.message) || "Uzmanlık alanları güncellenirken bir hata oluştu.";
+            }
+        } finally {
+            btn.disabled = false;
         }
-        btn.disabled = false;
     };
 </script>
 </body>

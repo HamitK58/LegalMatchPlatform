@@ -188,7 +188,7 @@
 
             <div class="mb-3">
                 <label class="form-label small fw-semibold text-muted mb-1">Şifre</label>
-                <input type="password" id="password" class="form-control" required minlength="6" placeholder="En az 6 karakter">
+                <input type="password" id="password" class="form-control" required minlength="8" placeholder="En az 8 karakter">
             </div>
 
             <!-- Sadece Avukat Seçildiğinde Açılan Alanlar -->
@@ -196,16 +196,8 @@
                 <div class="mb-3">
                     <label class="form-label small fw-semibold text-muted mb-1">Baro Sicil Numarası</label>
                     <input type="text" id="barRegistrationNumber" class="form-control" placeholder="Örn: 34-12345">
-                </div>
-                <div class="mb-4">
-                    <label class="form-label small fw-semibold text-muted mb-1">Uzmanlık Alanlarınız</label>
-                    <div class="reg-expertise-grid" id="regExpertiseList">
-                        <label class="reg-expertise-item"><input type="checkbox" class="form-check-input m-0" value="İş Hukuku" checked><span>İş Hukuku</span></label>
-                        <label class="reg-expertise-item"><input type="checkbox" class="form-check-input m-0" value="Tüketici Hukuku"><span>Tüketici Hukuku</span></label>
-                        <label class="reg-expertise-item"><input type="checkbox" class="form-check-input m-0" value="Aile Hukuku"><span>Aile Hukuku</span></label>
-                        <label class="reg-expertise-item"><input type="checkbox" class="form-check-input m-0" value="Ceza Hukuku"><span>Ceza Hukuku</span></label>
-                        <label class="reg-expertise-item"><input type="checkbox" class="form-check-input m-0" value="Bilişim Hukuku"><span>Bilişim Hukuku</span></label>
-                        <label class="reg-expertise-item"><input type="checkbox" class="form-check-input m-0" value="Miras Hukuku"><span>Miras Hukuku</span></label>
+                    <div class="form-text small text-muted mt-1">
+                        <i class="fa-solid fa-circle-info me-1"></i>Avukat hesapları baro doğrulamasından sonra dava havuzuna erişebilir ve uzmanlık alanlarını seçebilir.
                     </div>
                 </div>
             </div>
@@ -243,7 +235,7 @@
     }
 
     function showError(msg) {
-        document.getElementById("errorText").innerText = msg;
+        document.getElementById("errorText").textContent = msg;
         document.getElementById("errorMessage").classList.remove("d-none");
     }
 
@@ -276,36 +268,13 @@
             });
 
             if (response.ok) {
-                const data = await response.json();
-                document.cookie = "jwt_token=" + data.token + "; path=/; max-age=86400; SameSite=Strict";
-
-                // Avukat ise seçtiği uzmanlık alanlarını hemen kaydet
-                if (selectedRole === "ROLE_LAWYER") {
-                    const selectedExpertises = Array.from(
-                        document.querySelectorAll('#regExpertiseList input[type="checkbox"]:checked')
-                    ).map(cb => cb.value);
-
-                    if (selectedExpertises.length > 0) {
-                        await fetch('/api/v1/lawyers/expertises', {
-                            method: 'PUT',
-                            headers: {
-                                'Content-Type': 'application/json',
-                                'Authorization': 'Bearer ' + data.token
-                            },
-                            body: JSON.stringify({ expertiseNames: selectedExpertises })
-                        });
-                        localStorage.setItem(`expertises_${payload.email}`, JSON.stringify(selectedExpertises));
-                    }
-                }
-
+                // HttpOnly jwt_token çerezi sunucu tarafından otomatik set edildi
                 window.location.href = "/dashboard";
             } else {
                 const errData = await response.json().catch(() => null);
                 if (errData && errData.validationErrors) {
                     const firstErr = Object.values(errData.validationErrors)[0];
                     showError(firstErr || "Lütfen tüm alanları geçerli şekilde doldurun.");
-                } else if (errData && errData.message && errData.message.includes("already exists")) {
-                    showError("Bu e-posta adresiyle zaten bir hesap mevcut.");
                 } else {
                     showError((errData && errData.message) || "Kayıt sırasında bir hata oluştu.");
                 }
