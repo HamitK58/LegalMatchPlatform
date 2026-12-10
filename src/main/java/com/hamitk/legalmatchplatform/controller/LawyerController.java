@@ -4,6 +4,7 @@ import com.hamitk.legalmatchplatform.dto.ExpertiseUpdateRequest;
 import com.hamitk.legalmatchplatform.dto.TicketResponse;
 import com.hamitk.legalmatchplatform.entity.User;
 import com.hamitk.legalmatchplatform.service.TicketService;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -25,7 +26,7 @@ public class LawyerController {
     // 1. Avukatın uzmanlık alanlarını belirlemesi (Örn: ["İş Hukuku", "Ceza Hukuku"])
     @PutMapping("/expertises")
     public ResponseEntity<Set<String>> updateExpertises(
-            @RequestBody ExpertiseUpdateRequest request,
+            @Valid @RequestBody ExpertiseUpdateRequest request,
             @AuthenticationPrincipal User currentLawyer
     ) {
         return ResponseEntity.ok(ticketService.updateLawyerExpertises(request.getExpertiseNames(), currentLawyer));

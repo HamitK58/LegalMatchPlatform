@@ -5,6 +5,8 @@ import com.hamitk.legalmatchplatform.dto.AuthenticationResponse;
 import com.hamitk.legalmatchplatform.dto.RegisterRequest;
 import com.hamitk.legalmatchplatform.entity.User;
 import com.hamitk.legalmatchplatform.enums.UserRole;
+import com.hamitk.legalmatchplatform.exception.ConflictException;
+import com.hamitk.legalmatchplatform.exception.ResourceNotFoundException;
 import com.hamitk.legalmatchplatform.repository.UserRepository;
 import com.hamitk.legalmatchplatform.security.JwtService;
 import lombok.RequiredArgsConstructor;
@@ -23,6 +25,10 @@ public class AuthenticationService {
     private final AuthenticationManager authenticationManager;
 
     public AuthenticationResponse register(RegisterRequest request) {
+        if (repository.findByEmail(request.getEmail()).isPresent()) {
+            throw new ConflictException("Bu e-posta adresi ile zaten kayıtlı bir kullanıcı bulunmaktadır.");
+        }
+
         boolean isLawyer = request.getRole() == UserRole.ROLE_LAWYER;
         if (isLawyer && (request.getBarRegistrationNumber() == null || request.getBarRegistrationNumber().isBlank())) {
             throw new IllegalArgumentException("Avukat kaydı için baro sicil numarası zorunludur.");
@@ -60,7 +66,7 @@ public class AuthenticationService {
 
         // Şifre doğruysa, kullanıcıyı veritabanından bul
         var user = repository.findByEmail(request.getEmail())
-                .orElseThrow();
+                .orElseThrow(() -> new ResourceNotFoundException("Kullanıcı bulunamadı."));
 
         // Kullanıcıya yeni bir token üret ve döndür
         var jwtToken = jwtService.generateToken(user);

@@ -7,6 +7,7 @@ import com.hamitk.legalmatchplatform.entity.ExpertiseArea;
 import com.hamitk.legalmatchplatform.entity.Ticket;
 import com.hamitk.legalmatchplatform.entity.User;
 import com.hamitk.legalmatchplatform.enums.TicketStatus;
+import com.hamitk.legalmatchplatform.exception.ForbiddenOperationException;
 import com.hamitk.legalmatchplatform.repository.ExpertiseAreaRepository;
 import com.hamitk.legalmatchplatform.repository.TicketRepository;
 import com.hamitk.legalmatchplatform.repository.UserRepository;
@@ -107,7 +108,7 @@ class TicketServiceTest {
         when(ticketRepository.findById(cezaDavasi.getId())).thenReturn(Optional.of(cezaDavasi));
 
         // 3. EYLEM & DOĞRULAMA: İş Hukuku avukatı, Ceza davasını almaya kalkarsa HATA fırlatmalı!
-        RuntimeException exception = assertThrows(RuntimeException.class, () -> {
+        ForbiddenOperationException exception = assertThrows(ForbiddenOperationException.class, () -> {
             ticketService.acceptTicket(cezaDavasi.getId(), mockLawyer);
         });
 

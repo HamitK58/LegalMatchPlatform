@@ -7,6 +7,10 @@ import com.hamitk.legalmatchplatform.entity.ExpertiseArea;
 import com.hamitk.legalmatchplatform.entity.Ticket;
 import com.hamitk.legalmatchplatform.entity.User;
 import com.hamitk.legalmatchplatform.enums.TicketStatus;
+import com.hamitk.legalmatchplatform.exception.ConflictException;
+import com.hamitk.legalmatchplatform.exception.ExternalServiceException;
+import com.hamitk.legalmatchplatform.exception.ForbiddenOperationException;
+import com.hamitk.legalmatchplatform.exception.ResourceNotFoundException;
 import com.hamitk.legalmatchplatform.repository.ExpertiseAreaRepository;
 import com.hamitk.legalmatchplatform.repository.TicketRepository;
 import com.hamitk.legalmatchplatform.repository.UserRepository;
@@ -32,6 +36,9 @@ public class TicketService {
     @Transactional
     public TicketResponse createTicket(CreateTicketRequest request, User currentUser) {
         AiAnalysisResponse aiResult = geminiAiService.analyzeLegalIssue(request.getDescription());
+        if (aiResult == null || aiResult.getCategory() == null || aiResult.getCategory().isBlank()) {
+            throw new ExternalServiceException("Yapay zeka servisi geçerli bir kategori döndürmedi.");
+        }
 
         ExpertiseArea expertiseArea = expertiseAreaRepository
                 .findByNameIgnoreCase(aiResult.getCategory().trim())
@@ -78,11 +85,17 @@ public class TicketService {
     @Transactional
     public Set<String> updateLawyerExpertises(Set<String> expertiseNames, User currentLawyer) {
         requireVerifiedLawyer(currentLawyer);
+        if (expertiseNames == null || expertiseNames.isEmpty()) {
+            throw new IllegalArgumentException("Uzmanlık alanları listesi boş olamaz.");
+        }
         User lawyer = userRepository.findById(currentLawyer.getId())
-                .orElseThrow(() -> new RuntimeException("Avukat bulunamadı"));
+                .orElseThrow(() -> new ResourceNotFoundException("Avukat bulunamadı"));
 
         Set<ExpertiseArea> areas = new HashSet<>();
         for (String name : expertiseNames) {
+            if (name == null || name.isBlank()) {
+                throw new IllegalArgumentException("Uzmanlık alanı adı boş olamaz.");
+            }
             ExpertiseArea area = expertiseAreaRepository.findByNameIgnoreCase(name.trim())
                     .orElseGet(() -> expertiseAreaRepository.save(
                             ExpertiseArea.builder().name(name.trim()).build()
@@ -101,7 +114,7 @@ public class TicketService {
     public List<TicketResponse> getMatchingTicketsForLawyer(User currentLawyer) {
         requireVerifiedLawyer(currentLawyer);
         User lawyer = userRepository.findById(currentLawyer.getId())
-                .orElseThrow(() -> new RuntimeException("Avukat bulunamadı"));
+                .orElseThrow(() -> new ResourceNotFoundException("Avukat bulunamadı"));
 
         Set<ExpertiseArea> expertises = lawyer.getExpertiseAreas();
         if (expertises == null || expertises.isEmpty()) {
@@ -120,17 +133,17 @@ public class TicketService {
     public TicketResponse acceptTicket(Long ticketId, User currentLawyer) {
         requireVerifiedLawyer(currentLawyer);
         User lawyer = userRepository.findById(currentLawyer.getId())
-                .orElseThrow(() -> new RuntimeException("Avukat bulunamadı"));
+                .orElseThrow(() -> new ResourceNotFoundException("Avukat bulunamadı"));
 
         Ticket ticket = ticketRepository.findById(ticketId)
-                .orElseThrow(() -> new RuntimeException("Talep bulunamadı"));
+                .orElseThrow(() -> new ResourceNotFoundException("Talep bulunamadı"));
 
         if (ticket.getStatus() != TicketStatus.OPEN) {
-            throw new RuntimeException("Bu talep zaten başka bir avukat tarafından üstlenilmiş veya kapatılmış.");
+            throw new ConflictException("Bu talep zaten başka bir avukat tarafından üstlenilmiş veya kapatılmış.");
         }
 
         if (!lawyer.getExpertiseAreas().contains(ticket.getExpertiseArea())) {
-            throw new RuntimeException("Bu talep uzmanlık alanlarınızla eşleşmiyor.");
+            throw new ForbiddenOperationException("Bu talep uzmanlık alanlarınızla eşleşmiyor.");
         }
 
         ticket.setAssignedLawyer(lawyer);
@@ -155,15 +168,15 @@ public class TicketService {
     public TicketResponse closeTicket(Long ticketId, User currentLawyer) {
         requireVerifiedLawyer(currentLawyer);
         Ticket ticket = ticketRepository.findById(ticketId)
-                .orElseThrow(() -> new RuntimeException("Talep bulunamadı."));
+                .orElseThrow(() -> new ResourceNotFoundException("Talep bulunamadı."));
 
         // BOLA Koruması: Bu davayı kapatmaya çalışan avukat, gerçekten davanın atandığı avukat mı?
         if (ticket.getAssignedLawyer() == null || !ticket.getAssignedLawyer().getId().equals(currentLawyer.getId())) {
-            throw new RuntimeException("Bu davayı kapatma yetkiniz yok. Dava size atanmamış.");
+            throw new ForbiddenOperationException("Bu davayı kapatma yetkiniz yok. Dava size atanmamış.");
         }
 
         if (ticket.getStatus() == TicketStatus.CLOSED) {
-            throw new RuntimeException("Bu dava zaten daha önceden kapatılmış.");
+            throw new ConflictException("Bu dava zaten daha önceden kapatılmış.");
         }
 
         ticket.setStatus(TicketStatus.CLOSED);

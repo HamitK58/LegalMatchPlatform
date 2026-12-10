@@ -1,6 +1,7 @@
 package com.hamitk.legalmatchplatform.service;
 
 import com.hamitk.legalmatchplatform.dto.AiAnalysisResponse;
+import com.hamitk.legalmatchplatform.exception.ExternalServiceException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
@@ -71,7 +72,7 @@ public class GeminiAiService {
             return objectMapper.readValue(aiJsonText, AiAnalysisResponse.class);
 
         } catch (Exception e) {
-            throw new RuntimeException("Yapay zeka analizi sırasında hata oluştu: " + e.getMessage(), e);
+            throw new ExternalServiceException("Yapay zeka analizi sırasında hata oluştu: " + e.getMessage(), e);
         }
     }
 }
