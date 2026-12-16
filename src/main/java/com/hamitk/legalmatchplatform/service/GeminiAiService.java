@@ -8,6 +8,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Service;
+import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.HttpServerErrorException;
 import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestClient;
@@ -155,12 +156,19 @@ public class GeminiAiService {
     }
 
     private String executeWithSingleRetry(Map<String, Object> requestBody) {
+        String cleanedKey = apiKey != null ? apiKey.trim() : "";
+        if (cleanedKey.isEmpty() || cleanedKey.startsWith("senin_") || cleanedKey.startsWith("your_")) {
+            log.error("GEMINI_API_KEY ortam değişkeni geçerli bir anahtar değil (örnek/yer tutucu değer kalmış). " +
+                    "Lütfen Google AI Studio'dan alınan 'AIza...' formatındaki gerçek anahtarı tanımlayın.");
+            throw new ExternalServiceException("GEMINI_API_KEY yapılandırması geçersiz.");
+        }
+
         int maxAttempts = 2;
         for (int attempt = 1; attempt <= maxAttempts; attempt++) {
             try {
                 return restClient.post()
                         .uri(apiUrl)
-                        .header("x-goog-api-key", apiKey)
+                        .header("x-goog-api-key", cleanedKey)
                         .contentType(MediaType.APPLICATION_JSON)
                         .body(requestBody)
                         .retrieve()
@@ -173,6 +181,10 @@ public class GeminiAiService {
                     continue;
                 }
                 throw new ExternalServiceException("Yapay zeka servisine ulaşılamadı.", e);
+            } catch (HttpClientErrorException e) {
+                log.error("Gemini API istemci hatası (HTTP {}): Anahtarınızı veya model URL'sini kontrol edin.",
+                        e.getStatusCode().value());
+                throw new ExternalServiceException("Yapay zeka servisi isteği reddetti: HTTP " + e.getStatusCode().value(), e);
             } catch (Exception e) {
                 throw new ExternalServiceException("Yapay zeka servisi isteği başarısız oldu.", e);
             }

@@ -43,7 +43,7 @@ public class SecurityConfig {
                                 "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; " +
                                 "font-src 'self' https://fonts.gstatic.com https://cdnjs.cloudflare.com data:; " +
                                 "img-src 'self' data:; " +
-                                "connect-src 'self'; " +
+                                "connect-src 'self' https://cdn.jsdelivr.net; " +
                                 "object-src 'none'; " +
                                 "base-uri 'self'; " +
                                 "frame-ancestors 'none'; " +
@@ -51,7 +51,7 @@ public class SecurityConfig {
                         ))
                 )
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/", "/api/v1/auth/**", "/error", "/login", "/register", "/css/**", "/js/**").permitAll()
+                        .requestMatchers("/", "/api/v1/auth/**", "/error", "/favicon.ico", "/login", "/register", "/css/**", "/js/**").permitAll()
                         .anyRequest().authenticated()
                 )
                 .exceptionHandling(exception -> exception
